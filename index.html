@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>重生之散户一哥 · 帖子观察</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c1915;
+      --muted: #6f675c;
+      --line: #e2dbd0;
+      --card: #fffdf8;
+      --red: #b42318;
+      --green: #0e7a43;
+      --pin: #8a5a12;
+      --pin-bg: #f8efdc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 18px;
+    }
+    .who { display: flex; gap: 14px; align-items: center; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #ddd; flex: none; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .bio { margin: 0; color: var(--muted); max-width: 46em; }
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-size: 14px;
+      color: var(--green);
+      font-weight: 650;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(14, 122, 67, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 8px rgba(14, 122, 67, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(14, 122, 67, 0); }
+    }
+    .stats {
+      display: flex; gap: 18px; margin: 16px 0 8px;
+      color: var(--muted); font-size: 14px;
+    }
+    .stats b { color: var(--ink); font-weight: 650; }
+    .bar {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin: 14px 0 22px; font-size: 13px; color: var(--muted);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+    .filters button, .filters select {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+    }
+    .filters button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filters label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .filters input[type="date"] {
+      border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+      padding: 4px 8px; font: inherit; color: var(--ink);
+    }
+    .count { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    .feed { display: flex; flex-direction: column; gap: 14px; }
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px 14px;
+    }
+    article.pinned { background: var(--pin-bg); }
+    .meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    time { font-size: 13px; color: var(--muted); }
+    .pin {
+      font-size: 12px; color: var(--pin); font-weight: 700;
+      border: 1px solid #e6d3aa; border-radius: 999px; padding: 1px 8px;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+    .tag {
+      font-size: 12px; background: #f6f3ee; border-radius: 999px;
+      padding: 2px 8px; color: #3f3a33;
+    }
+    .tag.up { background: #fdecea; color: var(--red); font-weight: 600; }
+    .tag.down { background: #e8f5ee; color: var(--green); font-weight: 600; }
+    .tag .q { opacity: 0.9; margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .quotes {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px 10px;
+      margin: 0 0 18px;
+    }
+    .quotes-head {
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .quotes-head strong { color: var(--ink); font-size: 14px; }
+    .quotes-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quote-chip {
+      font-size: 13px; border-radius: 10px; padding: 6px 10px; background: #f6f3ee;
+      border: 1px solid var(--line); min-width: 9.5em;
+    }
+    .quote-chip.up { border-color: #f0c5c0; background: #fff6f5; color: var(--red); }
+    .quote-chip.down { border-color: #b9dcc8; background: #f4fbf7; color: var(--green); }
+    .quote-chip .name { font-weight: 650; margin-right: 6px; }
+    .quote-chip .num { font-variant-numeric: tabular-nums; }
+    .summary { margin: 0; font-size: 16px; }
+    .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.75fr); gap: 16px; margin-top: 12px; }
+    .shots { display: flex; flex-direction: column; gap: 8px; }
+    .shots a { display: block; }
+    .shots img {
+      display: block; width: auto; max-width: 100%; max-height: 680px;
+      height: auto; border-radius: 10px; background: #f6f3ee;
+    }
+    .raw-col { border-left: 1px solid var(--line); padding-left: 14px; min-width: 0; }
+    .raw-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 650; }
+    .raw { margin: 0; white-space: pre-wrap; color: #3f3a33; font-size: 14px; }
+    @media (max-width: 800px) {
+      .split { grid-template-columns: 1fr; }
+      .raw-col { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 12px; }
+    }
+    footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
+    a { color: inherit; }
+    .empty { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="who">
+            <img class="avatar" id="avatar" alt="" />
+            <div>
+              <h1 id="name">加载中</h1>
+              <p class="bio" id="bio"></p>
+            </div>
+          </div>
+      </div>
+      <div class="live"><span class="dot"></span><span id="status">监控中</span></div>
+    </header>
+    <div class="stats" id="stats"></div>
+    <div class="bar">
+      <span id="check"></span>
+      <span id="note"></span>
+    </div>
+    <section class="quotes" id="quotes-panel" hidden>
+      <div class="quotes-head">
+        <strong>帖内个股行情</strong>
+        <span id="quote-time">—</span>
+      </div>
+      <div class="quotes-grid" id="quotes-grid"></div>
+    </section>
+    <div class="filters" id="filters">
+      <button type="button" data-preset="all" class="active">全部</button>
+      <button type="button" data-preset="today">今天</button>
+      <button type="button" data-preset="7">近 7 天</button>
+      <button type="button" data-preset="30">近 30 天</button>
+      <label>从 <input type="date" id="from" /></label>
+      <label>到 <input type="date" id="to" /></label>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="feed" id="feed"></div>
+    <footer id="foot"></footer>
+  </div>
+  <script>
+    const feed = document.getElementById("feed");
+    const countEl = document.getElementById("count");
+    let allPosts = [];
+    let preset = "all";
+    let quoteStocks = {};
+    let quoteMeta = {};
+
+    function fmtPct(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      const sign = v > 0 ? "+" : "";
+      return sign + v.toFixed(2) + "%";
+    }
+
+    function quoteSuffix(code) {
+      const q = quoteStocks[code];
+      if (!q || q.price == null) return "";
+      return `<span class="q">${q.price.toFixed(2)} ${fmtPct(q.change_pct)}</span>`;
+    }
+
+    function tagClass(code) {
+      const q = quoteStocks[code];
+      if (!q || q.change_pct == null) return "tag";
+      if (q.change_pct > 0) return "tag up";
+      if (q.change_pct < 0) return "tag down";
+      return "tag";
+    }
+
+    function renderQuotePanel() {
+      const panel = document.getElementById("quotes-panel");
+      const grid = document.getElementById("quotes-grid");
+      const codes = Object.keys(quoteStocks);
+      if (!codes.length) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const sorted = codes.slice().sort((a, b) => {
+        const pa = Math.abs(quoteStocks[a].change_pct || 0);
+        const pb = Math.abs(quoteStocks[b].change_pct || 0);
+        return pb - pa;
+      });
+      grid.innerHTML = sorted.map((code) => {
+        const q = quoteStocks[code];
+        const cls = q.change_pct > 0 ? "up" : q.change_pct < 0 ? "down" : "";
+        const price = q.price != null ? q.price.toFixed(2) : "—";
+        return `<div class="quote-chip ${cls}"><span class="name">${q.name || code}</span><span class="num">${price} ${fmtPct(q.change_pct)}</span></div>`;
+      }).join("");
+      const when = quoteMeta.updated_at || "";
+      const sess = quoteMeta.market_session ? "盘中" : "休市";
+      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}` : sess;
+    }
+
+    function ymd(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function visiblePosts() {
+      const today = ymd(new Date());
+      const fromInput = document.getElementById("from").value;
+      const toInput = document.getElementById("to").value;
+      return allPosts.filter((post) => {
+        if (!post.date) return preset === "all" && !fromInput && !toInput;
+        if (fromInput && post.date < fromInput) return false;
+        if (toInput && post.date > toInput) return false;
+        if (fromInput || toInput) return true;
+        if (preset === "today") return post.date === today;
+        if (preset === "7" || preset === "30") {
+          const start = new Date();
+          start.setDate(start.getDate() - Number(preset) + 1);
+          return post.date >= ymd(start) && post.date <= today;
+        }
+        return true;
+      });
+    }
+
+    function renderCards() {
+      const posts = visiblePosts();
+      countEl.textContent = "显示 " + posts.length + " / " + allPosts.length + " 条";
+      feed.innerHTML = posts.length ? "" : `<p class="empty">这个时间范围内没有帖子。</p>`;
+      for (const post of posts) {
+        const card = document.createElement("article");
+        if (post.pinned) card.className = "pinned";
+        const tags = (post.stocks || []).map((s) => `<span class="${tagClass(s.code)}">${s.name} ${s.code}${quoteSuffix(s.code)}</span>`).join("");
+        card.innerHTML = `
+          <div class="meta">
+            <time></time>
+            ${post.pinned ? `<span class="pin">置顶</span>` : ""}
+          </div>
+          <div class="tags">${tags}</div>
+          <p class="summary"></p>
+          <div class="split">
+            <div class="shots"></div>
+            <div class="raw-col">
+              <p class="raw-label">原文</p>
+              <p class="raw"></p>
+            </div>
+          </div>`;
+        card.querySelector("time").textContent = post.date ? post.date + "  " + post.time : post.time;
+        card.querySelector(".summary").textContent = post.summary || "";
+        card.querySelector(".raw").textContent = post.text || "";
+        const shots = card.querySelector(".shots");
+        for (const src of post.images || []) {
+          const link = document.createElement("a");
+          link.href = src;
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = "帖子配图";
+          link.appendChild(img);
+          shots.appendChild(link);
+        }
+        feed.appendChild(card);
+      }
+    }
+
+    function render(data) {
+      const b = data.blogger;
+      const m = data.monitor;
+      document.getElementById("name").textContent = b.name;
+      document.getElementById("bio").textContent = b.bio;
+      const avatar = document.getElementById("avatar");
+      if (b.avatar) { avatar.src = b.avatar; avatar.alt = b.name; }
+      document.getElementById("status").textContent = m.status || "监控中";
+      document.getElementById("stats").innerHTML =
+        `<span>粉丝 <b>${b.fans}</b></span><span>关注 <b>${b.following}</b></span><span>勋章 <b>${b.medals}</b></span><span>IP <b>${b.location}</b></span>`;
+      document.getElementById("check").textContent = "上次检查 " + (m.last_check || "—");
+      document.getElementById("note").textContent = m.note || "";
+      const sec = m.interval_seconds || (m.interval_minutes ? m.interval_minutes * 60 : 30);
+      document.getElementById("foot").innerHTML =
+        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；个股行情约每 12 秒刷新（略有延迟）。不构成投资建议。`;
+      allPosts = data.posts || [];
+      renderCards();
+    }
+
+    document.getElementById("filters").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      preset = button.dataset.preset;
+      document.getElementById("from").value = "";
+      document.getElementById("to").value = "";
+      for (const item of document.querySelectorAll(".filters button")) item.classList.toggle("active", item === button);
+      renderCards();
+    });
+    for (const id of ["from", "to"]) {
+      document.getElementById(id).addEventListener("change", () => {
+        preset = "custom";
+        for (const item of document.querySelectorAll(".filters button")) item.classList.remove("active");
+        renderCards();
+      });
+    }
+
+    async function load() {
+      const res = await fetch("data.json?t=" + Date.now());
+      render(await res.json());
+    }
+
+    async function loadQuotes() {
+      const res = await fetch("quotes.json?t=" + Date.now());
+      const data = await res.json();
+      quoteStocks = data.stocks || {};
+      quoteMeta = data;
+      renderQuotePanel();
+      renderCards();
+    }
+
+    function startPolling() {
+      setInterval(() => load().catch(() => {}), 60000);
+      setInterval(() => loadQuotes().catch(() => {}), 12000);
+    }
+
+    function startSse() {
+      if (!window.EventSource) {
+        startPolling();
+        return;
+      }
+      const es = new EventSource("/events");
+      es.addEventListener("update", () => {
+        load().catch(() => {});
+        loadQuotes().catch(() => {});
+        const status = document.getElementById("status");
+        status.textContent = "刚同步新内容";
+        setTimeout(() => { status.textContent = "监控中"; }, 4000);
+      });
+      es.addEventListener("error", () => {
+        es.close();
+        startPolling();
+      });
+    }
+
+    Promise.all([load(), loadQuotes()]).catch((err) => {
+      feed.innerHTML = `<p class="empty">读不到数据：${err.message}</p>`;
+    });
+    startSse();
+  </script>
+</body>
+</html>
