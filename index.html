@@ -218,7 +218,7 @@
     let quoteMeta = {};
     let quoteLoadSeq = 0;
     let quoteLoading = false;
-    /** @type {"eastmoney-live"|"api"|"file"|null} */
+    /** @type {"eastmoney-live"|"tencent-live"|"api"|null} */
     let quoteSourceMode = null;
     let liveFailStreak = 0;
 
@@ -266,8 +266,11 @@
       const sess = quoteMeta.market_session ? "盘中" : "休市";
       const mode =
         quoteMeta.source === "eastmoney-live" ? " · 浏览器直连"
+        : quoteMeta.source === "tencent-live" ? " · 腾讯行情"
         : quoteMeta.source === "api" ? " · 本机服务"
-        : quoteMeta.source === "file" ? " · 本地文件" : "";
+        : quoteMeta.source === "tencent" ? " · 本机·腾讯"
+        : quoteMeta.source === "eastmoney" ? " · 本机·东财"
+        : "";
       const age = quoteAgeSec();
       let lag = "";
       if (age != null && age > 20) lag = age >= 60 ? ` · 延迟约${Math.round(age / 60)}分钟` : ` · 延迟${age}秒`;
@@ -282,12 +285,31 @@
       return Math.floor((Date.now() - t.getTime()) / 1000);
     }
 
+    function quoteTimeMs(s) {
+      if (!s) return 0;
+      const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+      if (!m) return 0;
+      return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    }
+
     function applyQuotePayload(data, source, seq) {
       if (seq != null && seq !== quoteLoadSeq) return;
-      quoteStocks = data.stocks || {};
-      quoteMeta = { ...data, source: source || data.source };
+      const src = source || data.source || "live";
+      // 禁止 quotes.json 等本地快照覆盖实时价
+      if (src === "file") return;
+      const incoming = data.stocks || {};
+      if (!Object.keys(incoming).length) return;
+      quoteStocks = incoming;
+      quoteMeta = { ...data, source: src };
       renderQuotePanel();
       renderCards();
+    }
+
+    function qqSymbol(code) {
+      const c = String(code).padStart(6, "0");
+      if (/^[569]/.test(c)) return "sh" + c;
+      if (/^[48]/.test(c) || c.startsWith("92")) return "bj" + c;
+      return "sz" + c;
     }
 
     const EM_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get";
@@ -383,12 +405,78 @@
       return true;
     }
 
+    function fetchTencentScript(symbols) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { cleanup(); reject(new Error("tencent timeout")); }, 12000);
+        function cleanup() {
+          clearTimeout(timer);
+          script.remove();
+        }
+        script.charset = "gbk";
+        script.onload = () => { cleanup(); resolve(); };
+        script.onerror = () => { cleanup(); reject(new Error("tencent error")); };
+        script.src = "https://qt.gtimg.cn/q=" + symbols.join(",") + "&_=" + Date.now();
+        document.head.appendChild(script);
+      });
+    }
+
+    function parseTencentGlobals(codeMap) {
+      const stocks = {};
+      for (const code of codeMap.keys()) {
+        const key = "v_" + qqSymbol(code);
+        const raw = window[key];
+        if (typeof raw !== "string" || !raw) continue;
+        const parts = raw.split("~");
+        const price = Number(parts[3]);
+        if (!Number.isFinite(price) || price <= 0) continue;
+        let change_pct = Number(parts[32]);
+        let change_amt = Number(parts[31]);
+        const prev = Number(parts[4]);
+        if (!Number.isFinite(change_pct) && Number.isFinite(prev) && prev > 0) {
+          change_amt = price - prev;
+          change_pct = (change_amt / prev) * 100;
+        }
+        stocks[code] = {
+          name: parts[1] || codeMap.get(code) || code,
+          price,
+          change_pct: Number.isFinite(change_pct) ? change_pct : 0,
+          change_amt: Number.isFinite(change_amt) ? change_amt : 0,
+        };
+        try { delete window[key]; } catch (_) { window[key] = undefined; }
+      }
+      return stocks;
+    }
+
+    async function fetchQuotesTencent(seq) {
+      const codeMap = collectStockCodes();
+      if (!codeMap.size) return false;
+      const symbols = [...codeMap.keys()].map(qqSymbol);
+      try {
+        // 分批，避免 URL 过长
+        for (let i = 0; i < symbols.length; i += 60) {
+          await fetchTencentScript(symbols.slice(i, i + 60));
+        }
+      } catch (_) {
+        return false;
+      }
+      const stocks = parseTencentGlobals(codeMap);
+      if (!Object.keys(stocks).length) return false;
+      applyQuotePayload({
+        updated_at: formatLocalTime(),
+        market_session: isMarketSessionNow(),
+        stocks,
+      }, "tencent-live", seq);
+      return true;
+    }
+
     async function fetchQuotesFromServer(seq) {
       const res = await fetch("/api/quotes?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) return false;
       const data = await res.json();
-      if (!data || !data.stocks) return false;
-      applyQuotePayload(data, "api", seq);
+      if (!data || data.error || !data.stocks || !Object.keys(data.stocks).length) return false;
+      const src = data.source === "tencent" || data.source === "eastmoney" ? data.source : "api";
+      applyQuotePayload(data, src, seq);
       return true;
     }
 
@@ -537,6 +625,13 @@
             return false;
           }
         };
+        const tryTencent = async () => {
+          try {
+            return await fetchQuotesTencent(seq);
+          } catch (_) {
+            return false;
+          }
+        };
         const tryApi = async () => {
           try {
             return await fetchQuotesFromServer(seq);
@@ -544,14 +639,8 @@
             return false;
           }
         };
-        const tryFile = async () => {
-          const res = await fetch("quotes.json?t=" + Date.now(), { cache: "no-store" });
-          if (!res.ok) return false;
-          const data = await res.json();
-          applyQuotePayload(data, "file", seq);
-          return true;
-        };
 
+        // 已锁定东财直连时优先续用；连续失败则换源
         if (quoteSourceMode === "eastmoney-live" && liveFailStreak < 3) {
           if (await tryLive()) {
             liveFailStreak = 0;
@@ -559,7 +648,10 @@
           }
           liveFailStreak += 1;
         }
-        if (quoteSourceMode === "api") {
+        if (quoteSourceMode === "tencent-live") {
+          if (await tryTencent()) return;
+        }
+        if (quoteSourceMode === "api" || quoteSourceMode === "eastmoney" || quoteSourceMode === "tencent") {
           if (await tryApi()) return;
         }
 
@@ -568,13 +660,15 @@
           liveFailStreak = 0;
           return;
         }
+        if (await tryTencent()) {
+          quoteSourceMode = "tencent-live";
+          return;
+        }
         if (await tryApi()) {
           quoteSourceMode = "api";
           return;
         }
-        if (quoteSourceMode !== "eastmoney-live" && quoteSourceMode !== "api") {
-          if (await tryFile()) quoteSourceMode = "file";
-        }
+        // 不再回落 quotes.json：本地快照延迟大、不准
       } finally {
         quoteLoading = false;
       }
