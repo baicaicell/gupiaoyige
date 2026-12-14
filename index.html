@@ -258,7 +258,72 @@
       }).join("");
       const when = quoteMeta.updated_at || "";
       const sess = quoteMeta.market_session ? "盘中" : "休市";
-      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}` : sess;
+      const mode = quoteMeta.source === "eastmoney-live" ? " · 浏览器直连" : "";
+      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}${mode}` : sess + mode;
+    }
+
+    const EM_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get";
+
+    function eastmoneySecid(code) {
+      const c = String(code).padStart(6, "0");
+      return /^[569]/.test(c) ? `1.${c}` : `0.${c}`;
+    }
+
+    function collectStockCodes() {
+      const map = new Map();
+      for (const post of allPosts) {
+        for (const s of post.stocks || []) {
+          const code = String(s.code || "").trim();
+          if (/^\d{6}$/.test(code)) map.set(code, s.name || "");
+        }
+      }
+      return map;
+    }
+
+    function isMarketSessionNow() {
+      const now = new Date();
+      const day = now.getDay();
+      if (day === 0 || day === 6) return false;
+      const t = now.getHours() * 60 + now.getMinutes();
+      return (t >= 9 * 60 + 15 && t <= 11 * 60 + 30) || (t >= 13 * 60 && t <= 15 * 60);
+    }
+
+    function formatLocalTime() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    async function fetchQuotesLive() {
+      const codeMap = collectStockCodes();
+      if (!codeMap.size) return false;
+      const secids = [...codeMap.keys()].map(eastmoneySecid).join(",");
+      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
+      const res = await fetch(url);
+      if (!res.ok) return false;
+      const payload = await res.json();
+      const stocks = {};
+      for (const row of payload?.data?.diff || []) {
+        const code = String(row.f12).padStart(6, "0");
+        const price = Number(row.f2);
+        if (!Number.isFinite(price)) continue;
+        stocks[code] = {
+          name: row.f14 || codeMap.get(code) || code,
+          price,
+          change_pct: Number(row.f3),
+          change_amt: Number(row.f4),
+        };
+      }
+      if (!Object.keys(stocks).length) return false;
+      quoteStocks = stocks;
+      quoteMeta = {
+        updated_at: formatLocalTime(),
+        market_session: isMarketSessionNow(),
+        source: "eastmoney-live",
+      };
+      renderQuotePanel();
+      renderCards();
+      return true;
     }
 
     function ymd(date) {
@@ -395,6 +460,9 @@
     }
 
     async function loadQuotes() {
+      try {
+        if (await fetchQuotesLive()) return;
+      } catch (_) { /* 静态页或跨域失败时回退 quotes.json */ }
       const res = await fetch("quotes.json?t=" + Date.now());
       const data = await res.json();
       quoteStocks = data.stocks || {};
@@ -403,16 +471,17 @@
       renderCards();
     }
 
-    function startPolling() {
+    function startDataPolling() {
       setInterval(() => load().catch(() => {}), 60000);
-      setInterval(() => loadQuotes().catch(() => {}), 12000);
+    }
+
+    function startQuotePolling(ms) {
+      const interval = ms || (quoteMeta.interval_seconds || 12) * 1000;
+      setInterval(() => loadQuotes().catch(() => {}), interval);
     }
 
     function startSse() {
-      if (!window.EventSource) {
-        startPolling();
-        return;
-      }
+      if (!window.EventSource) return;
       const es = new EventSource("/events");
       es.addEventListener("update", () => {
         load().catch(() => {});
@@ -421,16 +490,19 @@
         status.textContent = "刚同步新内容";
         setTimeout(() => { status.textContent = "监控中"; }, 4000);
       });
-      es.addEventListener("error", () => {
-        es.close();
-        startPolling();
-      });
+      es.addEventListener("error", () => es.close());
     }
 
-    Promise.all([load(), loadQuotes()]).catch((err) => {
-      feed.innerHTML = `<p class="empty">读不到数据：${err.message}</p>`;
-    });
-    startSse();
+    load()
+      .then(() => loadQuotes())
+      .then(() => {
+        startQuotePolling(12000);
+        startDataPolling();
+        startSse();
+      })
+      .catch((err) => {
+        feed.innerHTML = `<p class="empty">读不到数据：${err.message}</p>`;
+      });
   </script>
 </body>
 </html>
