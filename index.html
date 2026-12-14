@@ -121,19 +121,45 @@
     .quote-chip .name { font-weight: 650; margin-right: 6px; }
     .quote-chip .num { font-variant-numeric: tabular-nums; }
     .summary { margin: 0; font-size: 16px; }
-    .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.75fr); gap: 16px; margin-top: 12px; }
-    .shots { display: flex; flex-direction: column; gap: 8px; }
-    .shots a { display: block; }
-    .shots img {
-      display: block; width: auto; max-width: 100%; max-height: 680px;
-      height: auto; border-radius: 10px; background: #f6f3ee;
-    }
-    .raw-col { border-left: 1px solid var(--line); padding-left: 14px; min-width: 0; }
+    .post-body { margin-top: 12px; }
     .raw-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 650; }
-    .raw { margin: 0; white-space: pre-wrap; color: #3f3a33; font-size: 14px; }
-    @media (max-width: 800px) {
-      .split { grid-template-columns: 1fr; }
-      .raw-col { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; padding-top: 12px; }
+    .raw {
+      margin: 0 0 14px; white-space: pre-wrap; color: #3f3a33;
+      font-size: 14px; line-height: 1.65;
+    }
+    .shots {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--line);
+    }
+    .shots:empty { display: none; padding: 0; border: 0; }
+    .shot-btn {
+      display: block; padding: 0; border: 1px solid var(--line);
+      border-radius: 10px; background: #f6f3ee; cursor: zoom-in;
+      overflow: hidden; line-height: 0;
+    }
+    .shot-btn img {
+      display: block; width: auto; height: auto;
+      max-width: min(220px, 42vw); max-height: 200px;
+      object-fit: contain;
+    }
+    .shot-btn:hover { border-color: #c9bfb0; box-shadow: 0 2px 8px rgba(28, 25, 21, 0.08); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(20, 18, 15, 0.82);
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+      max-width: min(96vw, 900px); max-height: 92vh;
+      border-radius: 12px; object-fit: contain; cursor: default;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+    .lightbox-close {
+      position: fixed; top: 16px; right: 20px;
+      border: 0; border-radius: 999px; padding: 8px 14px;
+      font: inherit; font-size: 14px; cursor: pointer;
+      background: rgba(255, 253, 248, 0.95); color: var(--ink);
     }
     footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
     a { color: inherit; }
@@ -177,6 +203,10 @@
     <p class="count" id="count"></p>
     <div class="feed" id="feed"></div>
     <footer id="foot"></footer>
+  </div>
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看大图">
+    <button type="button" class="lightbox-close" id="lightbox-close">关闭</button>
+    <img id="lightbox-img" alt="帖子配图大图" />
   </div>
   <script>
     const feed = document.getElementById("feed");
@@ -238,6 +268,31 @@
       return y + "-" + m + "-" + d;
     }
 
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxClose = document.getElementById("lightbox-close");
+
+    function openLightbox(src) {
+      lightboxImg.src = src;
+      lightbox.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.src = "";
+      document.body.style.overflow = "";
+    }
+
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightboxImg.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
+    });
+
     function visiblePosts() {
       const today = ymd(new Date());
       const fromInput = document.getElementById("from").value;
@@ -272,27 +327,27 @@
           </div>
           <div class="tags">${tags}</div>
           <p class="summary"></p>
-          <div class="split">
+          <div class="post-body">
+            <p class="raw-label">原文</p>
+            <p class="raw"></p>
             <div class="shots"></div>
-            <div class="raw-col">
-              <p class="raw-label">原文</p>
-              <p class="raw"></p>
-            </div>
           </div>`;
         card.querySelector("time").textContent = post.date ? post.date + "  " + post.time : post.time;
         card.querySelector(".summary").textContent = post.summary || "";
         card.querySelector(".raw").textContent = post.text || "";
         const shots = card.querySelector(".shots");
         for (const src of post.images || []) {
-          const link = document.createElement("a");
-          link.href = src;
-          link.target = "_blank";
-          link.rel = "noreferrer";
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "shot-btn";
+          btn.title = "点击在当前页放大";
           const img = document.createElement("img");
           img.src = src;
           img.alt = "帖子配图";
-          link.appendChild(img);
-          shots.appendChild(link);
+          img.loading = "lazy";
+          btn.appendChild(img);
+          btn.addEventListener("click", () => openLightbox(src));
+          shots.appendChild(btn);
         }
         feed.appendChild(card);
       }
