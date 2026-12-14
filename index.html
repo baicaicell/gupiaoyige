@@ -177,6 +177,47 @@
     .pager button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     .pager button:disabled { opacity: 0.45; cursor: not-allowed; }
     .pager .pager-info { font-size: 13px; color: var(--muted); margin: 0 4px; }
+    .track-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px 10px;
+      margin: 0 0 18px;
+    }
+    .track-panel h2 {
+      margin: 0 0 6px; font-size: 15px; font-weight: 700;
+    }
+    .track-note { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .track-summary {
+      display: flex; flex-wrap: wrap; gap: 10px 16px;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .track-summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .track-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .track-table th, .track-table td {
+      text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums; vertical-align: top;
+    }
+    .track-table th { color: var(--muted); font-weight: 600; }
+    .track-table .up, .track-summary .up, .sig-row .up { color: var(--red); }
+    .track-table .down, .track-summary .down, .sig-row .down { color: var(--green); }
+    .sig-box {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    }
+    .sig-box .sig-title {
+      font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: 650;
+    }
+    .sig-row {
+      display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline;
+      font-size: 12px; margin: 0 0 6px; font-variant-numeric: tabular-nums;
+    }
+    .sig-row .act {
+      font-weight: 700; color: var(--ink);
+      background: #f6f3ee; border-radius: 999px; padding: 1px 8px;
+    }
+    .sig-row .label {
+      border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted);
+    }
   </style>
 </head>
 <body>
@@ -206,6 +247,29 @@
       </div>
       <div class="quotes-grid" id="quotes-grid"></div>
     </section>
+    <section class="track-panel" id="track-panel" hidden>
+      <h2>跟帖盈亏跟踪</h2>
+      <p class="track-note" id="track-note"></p>
+      <div class="track-summary" id="track-summary"></div>
+      <div style="overflow-x:auto">
+        <table class="track-table" id="track-table">
+          <thead>
+            <tr>
+              <th>发帖</th>
+              <th>动作</th>
+              <th>标的</th>
+              <th>基准</th>
+              <th>冲高</th>
+              <th>回撤</th>
+              <th>当日/现价</th>
+              <th>T+1收</th>
+              <th>路径</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
     <div class="filters" id="filters">
       <button type="button" data-preset="all" class="active">全部</button>
       <button type="button" data-preset="today">今天</button>
@@ -231,6 +295,10 @@
     let allPosts = [];
     let preset = "all";
     let currentPage = 1;
+    /** @type {{updated_at?: string, note?: string, summary?: object, signals?: object[]}} */
+    let signalData = { signals: [] };
+    /** @type {Record<string, object[]>} */
+    let signalsByPost = {};
     let quoteStocks = {};
     let quoteMeta = {};
     let quoteLoadSeq = 0;
@@ -243,6 +311,79 @@
       if (v == null || Number.isNaN(v)) return "—";
       const sign = v > 0 ? "+" : "";
       return sign + v.toFixed(2) + "%";
+    }
+
+    function pctClass(v) {
+      if (v == null || Number.isNaN(v)) return "";
+      if (v > 0) return "up";
+      if (v < 0) return "down";
+      return "";
+    }
+
+    function indexSignals(data) {
+      signalData = data || { signals: [] };
+      signalsByPost = {};
+      for (const s of signalData.signals || []) {
+        const id = String(s.post_id || "");
+        if (!id) continue;
+        (signalsByPost[id] || (signalsByPost[id] = [])).push(s);
+      }
+      renderTrackPanel();
+    }
+
+    function renderTrackPanel() {
+      const panel = document.getElementById("track-panel");
+      const signals = signalData.signals || [];
+      if (!signals.length) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      document.getElementById("track-note").textContent =
+        (signalData.note || "") + (signalData.updated_at ? ` 更新于 ${signalData.updated_at}` : "");
+      const sum = signalData.summary || {};
+      document.getElementById("track-summary").innerHTML = [
+        `<span>硬信号 <b>${sum.signal_count ?? signals.length}</b></span>`,
+        sum.t1_win_rate != null ? `<span>T+1胜率 <b>${sum.t1_win_rate}%</b>（${sum.t1_sample} 样本）</span>` : `<span>T+1胜率 <b>—</b></span>`,
+        sum.avg_max_up != null ? `<span>平均冲高 <b class="up">${fmtPct(sum.avg_max_up)}</b></span>` : "",
+        sum.avg_max_down != null ? `<span>平均回撤 <b class="down">${fmtPct(sum.avg_max_down)}</b></span>` : "",
+      ].filter(Boolean).join("");
+      const tbody = document.querySelector("#track-table tbody");
+      tbody.innerHTML = signals.map((s) => {
+        const m = s.metrics || {};
+        const dayOrLive = m.live_pct != null ? m.live_pct : m.day_close_pct;
+        return `<tr>
+          <td>${s.post_date || ""} ${s.post_time || ""}</td>
+          <td>${s.action || ""}</td>
+          <td>${s.name || s.code}</td>
+          <td title="${s.baseline_rule || ""}">${s.baseline_price != null ? Number(s.baseline_price).toFixed(2) : "—"}</td>
+          <td class="${pctClass(m.max_up_pct)}">${fmtPct(m.max_up_pct)}</td>
+          <td class="${pctClass(m.max_down_pct)}">${fmtPct(m.max_down_pct)}</td>
+          <td class="${pctClass(dayOrLive)}">${fmtPct(dayOrLive)}</td>
+          <td class="${pctClass(m.t1_close_pct)}">${fmtPct(m.t1_close_pct)}</td>
+          <td>${s.path_label || (s.error ? "行情暂缺" : "—")}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function signalBoxHtml(postId) {
+      const list = signalsByPost[String(postId)] || [];
+      if (!list.length) return "";
+      const rows = list.map((s) => {
+        const m = s.metrics || {};
+        const dayOrLive = m.live_pct != null ? m.live_pct : m.day_close_pct;
+        return `<div class="sig-row">
+          <span class="act">${s.action}</span>
+          <strong>${s.name || s.code}</strong>
+          <span>基准 ${s.baseline_price != null ? Number(s.baseline_price).toFixed(2) : "—"}（${s.baseline_rule || "—"}）</span>
+          <span class="${pctClass(m.max_up_pct)}">冲高 ${fmtPct(m.max_up_pct)}</span>
+          <span class="${pctClass(m.max_down_pct)}">回撤 ${fmtPct(m.max_down_pct)}</span>
+          <span class="${pctClass(dayOrLive)}">现/收 ${fmtPct(dayOrLive)}</span>
+          <span class="${pctClass(m.t1_close_pct)}">T+1 ${fmtPct(m.t1_close_pct)}</span>
+          <span class="label">${s.path_label || "—"}</span>
+        </div>`;
+      }).join("");
+      return `<div class="sig-box"><p class="sig-title">跟帖跟踪（仅买/加/切等硬信号）</p>${rows}</div>`;
     }
 
     function quoteSuffix(code) {
@@ -611,7 +752,8 @@
             <p class="raw-label">原文</p>
             <p class="raw"></p>
             <div class="shots"></div>
-          </div>`;
+          </div>
+          ${signalBoxHtml(post.id)}`;
         card.querySelector("time").textContent = post.date ? post.date + "  " + post.time : post.time;
         card.querySelector(".summary").textContent = post.summary || "";
         card.querySelector(".raw").textContent = post.text || "";
@@ -682,9 +824,19 @@
       else goToPage(Number(key) || 1);
     });
 
+    async function loadSignals() {
+      try {
+        const res = await fetch("signals.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        indexSignals(await res.json());
+        renderCards();
+      } catch (_) { /* 静态页无文件时忽略 */ }
+    }
+
     async function load() {
       const res = await fetch("data.json?t=" + Date.now());
       render(await res.json());
+      await loadSignals();
     }
 
     async function loadQuotes() {

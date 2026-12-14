@@ -1,17 +1,29 @@
 {
-  "updated_at": "2026-12-14 10:55:42",
-  "fetched_at": "2026-12-14 10:55:42",
-  "quote_market_at": "2026-12-14 10:55:40",
-  "market_session": true,
+  "updated_at": "2026-12-14 12:14:15",
+  "fetched_at": "2026-12-14 12:14:15",
+  "quote_market_at": "2026-12-14 12:05:37",
+  "market_session": false,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
   "error": null,
   "stocks": {
+    "002086": {
+      "name": "东方海洋",
+      "price": 6.35,
+      "change_pct": 6.19,
+      "change_amt": 0.37
+    },
+    "600410": {
+      "name": "华胜天成",
+      "price": 23.65,
+      "change_pct": -6.67,
+      "change_amt": -1.69
+    },
     "000158": {
       "name": "常山北明",
-      "price": 24.49,
-      "change_pct": 2.81,
-      "change_amt": 0.67
+      "price": 24.4,
+      "change_pct": 2.43,
+      "change_amt": 0.58
     },
     "600797": {
       "name": "浙大网新",
@@ -25,23 +37,11 @@
       "change_pct": 9.96,
       "change_amt": 0.91
     },
-    "600410": {
-      "name": "华胜天成",
-      "price": 23.79,
-      "change_pct": -6.12,
-      "change_amt": -1.55
-    },
-    "002086": {
-      "name": "东方海洋",
-      "price": 6.4,
-      "change_pct": 7.02,
-      "change_amt": 0.42
-    },
     "600839": {
       "name": "四川长虹",
-      "price": 7.25,
-      "change_pct": -7.99,
-      "change_amt": -0.63
+      "price": 7.14,
+      "change_pct": -9.39,
+      "change_amt": -0.74
     },
     "600712": {
       "name": "南宁百货",
@@ -51,15 +51,15 @@
     },
     "002685": {
       "name": "华东重机",
-      "price": 10.13,
-      "change_pct": 3.9,
-      "change_amt": 0.38
+      "price": 9.8,
+      "change_pct": 0.51,
+      "change_amt": 0.05
     },
     "588170": {
       "name": "科创半导体ETF华夏",
-      "price": 0.803,
-      "change_pct": -0.74,
-      "change_amt": -0.006
+      "price": 0.801,
+      "change_pct": -0.99,
+      "change_amt": -0.008
     }
   }
 }
