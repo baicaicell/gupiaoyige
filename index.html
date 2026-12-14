@@ -258,8 +258,29 @@
       }).join("");
       const when = quoteMeta.updated_at || "";
       const sess = quoteMeta.market_session ? "盘中" : "休市";
-      const mode = quoteMeta.source === "eastmoney-live" ? " · 浏览器直连" : "";
-      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}${mode}` : sess + mode;
+      const mode =
+        quoteMeta.source === "eastmoney-live" ? " · 浏览器直连"
+        : quoteMeta.source === "api" ? " · 本机服务"
+        : quoteMeta.source === "file" ? " · 本地文件" : "";
+      const age = quoteAgeSec();
+      let lag = "";
+      if (age != null && age > 20) lag = age >= 60 ? ` · 延迟约${Math.round(age / 60)}分钟` : ` · 延迟${age}秒`;
+      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}${mode}${lag}` : sess + mode + lag;
+    }
+
+    function quoteAgeSec() {
+      if (!quoteMeta.updated_at) return null;
+      const m = quoteMeta.updated_at.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+      if (!m) return null;
+      const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      return Math.floor((Date.now() - t.getTime()) / 1000);
+    }
+
+    function applyQuotePayload(data, source) {
+      quoteStocks = data.stocks || {};
+      quoteMeta = { ...data, source: source || data.source };
+      renderQuotePanel();
+      renderCards();
     }
 
     const EM_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get";
@@ -294,14 +315,7 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    async function fetchQuotesLive() {
-      const codeMap = collectStockCodes();
-      if (!codeMap.size) return false;
-      const secids = [...codeMap.keys()].map(eastmoneySecid).join(",");
-      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
-      const res = await fetch(url);
-      if (!res.ok) return false;
-      const payload = await res.json();
+    function parseEastmoneyRows(payload, codeMap) {
       const stocks = {};
       for (const row of payload?.data?.diff || []) {
         const code = String(row.f12).padStart(6, "0");
@@ -314,15 +328,60 @@
           change_amt: Number(row.f4),
         };
       }
+      return stocks;
+    }
+
+    function fetchEastmoneyJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const fn = "__em_" + Math.random().toString(36).slice(2, 9);
+        const sep = url.includes("?") ? "&" : "?";
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { cleanup(); reject(new Error("jsonp timeout")); }, 12000);
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[fn];
+          script.remove();
+        }
+        window[fn] = (data) => { cleanup(); resolve(data); };
+        script.onerror = () => { cleanup(); reject(new Error("jsonp error")); };
+        script.src = url + sep + "cb=" + fn;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchQuotesLive() {
+      const codeMap = collectStockCodes();
+      if (!codeMap.size) return false;
+      const secids = [...codeMap.keys()].map(eastmoneySecid).join(",");
+      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
+      let payload = null;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) payload = await res.json();
+      } catch (_) { /* CORS 等：改 JSONP */ }
+      if (!payload) {
+        try {
+          payload = await fetchEastmoneyJsonp(url);
+        } catch (_) {
+          return false;
+        }
+      }
+      const stocks = parseEastmoneyRows(payload, codeMap);
       if (!Object.keys(stocks).length) return false;
-      quoteStocks = stocks;
-      quoteMeta = {
+      applyQuotePayload({
         updated_at: formatLocalTime(),
         market_session: isMarketSessionNow(),
-        source: "eastmoney-live",
-      };
-      renderQuotePanel();
-      renderCards();
+        stocks,
+      }, "eastmoney-live");
+      return true;
+    }
+
+    async function fetchQuotesFromServer() {
+      const res = await fetch("/api/quotes?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !data.stocks) return false;
+      applyQuotePayload(data, "api");
       return true;
     }
 
@@ -462,13 +521,13 @@
     async function loadQuotes() {
       try {
         if (await fetchQuotesLive()) return;
-      } catch (_) { /* 静态页或跨域失败时回退 quotes.json */ }
-      const res = await fetch("quotes.json?t=" + Date.now());
+      } catch (_) { /* 继续尝试其它来源 */ }
+      try {
+        if (await fetchQuotesFromServer()) return;
+      } catch (_) { /* 非 19345 端口无此接口 */ }
+      const res = await fetch("quotes.json?t=" + Date.now(), { cache: "no-store" });
       const data = await res.json();
-      quoteStocks = data.stocks || {};
-      quoteMeta = data;
-      renderQuotePanel();
-      renderCards();
+      applyQuotePayload(data, "file");
     }
 
     function startDataPolling() {
@@ -496,7 +555,7 @@
     load()
       .then(() => loadQuotes())
       .then(() => {
-        startQuotePolling(12000);
+        startQuotePolling(10000);
         startDataPolling();
         startSse();
       })
