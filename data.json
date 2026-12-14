@@ -11,7 +11,7 @@
   },
   "monitor": {
     "interval_seconds": 40,
-    "last_check": "2026-12-14 10:29",
+    "last_check": "2026-12-14 10:55",
     "status": "监控中",
     "note": "公开接口单次最多 10 条；本次无新帖"
   },

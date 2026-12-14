@@ -164,6 +164,19 @@
     footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
     a { color: inherit; }
     .empty { color: var(--muted); }
+    .pager {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+      margin: 20px 0 8px; min-height: 36px;
+    }
+    .pager[hidden] { display: none; }
+    .pager button {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .pager button:hover:not(:disabled) { border-color: var(--ink); }
+    .pager button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pager .pager-info { font-size: 13px; color: var(--muted); margin: 0 4px; }
   </style>
 </head>
 <body>
@@ -203,6 +216,7 @@
     </div>
     <p class="count" id="count"></p>
     <div class="feed" id="feed"></div>
+    <nav class="pager" id="pager" hidden aria-label="帖子分页"></nav>
     <footer id="foot"></footer>
   </div>
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看大图">
@@ -212,8 +226,11 @@
   <script>
     const feed = document.getElementById("feed");
     const countEl = document.getElementById("count");
+    const pagerEl = document.getElementById("pager");
+    const PAGE_SIZE = 10;
     let allPosts = [];
     let preset = "all";
+    let currentPage = 1;
     let quoteStocks = {};
     let quoteMeta = {};
     let quoteLoadSeq = 0;
@@ -531,11 +548,55 @@
       });
     }
 
+    function renderPager(total, page, pages) {
+      if (total <= PAGE_SIZE) {
+        pagerEl.hidden = true;
+        pagerEl.innerHTML = "";
+        return;
+      }
+      pagerEl.hidden = false;
+      const parts = [];
+      parts.push(`<button type="button" data-page="prev" ${page <= 1 ? "disabled" : ""}>上一页</button>`);
+      const windowSize = 5;
+      let start = Math.max(1, page - Math.floor(windowSize / 2));
+      let end = Math.min(pages, start + windowSize - 1);
+      start = Math.max(1, end - windowSize + 1);
+      if (start > 1) {
+        parts.push(`<button type="button" data-page="1">1</button>`);
+        if (start > 2) parts.push(`<span class="pager-info">…</span>`);
+      }
+      for (let i = start; i <= end; i++) {
+        parts.push(`<button type="button" data-page="${i}" class="${i === page ? "active" : ""}">${i}</button>`);
+      }
+      if (end < pages) {
+        if (end < pages - 1) parts.push(`<span class="pager-info">…</span>`);
+        parts.push(`<button type="button" data-page="${pages}">${pages}</button>`);
+      }
+      parts.push(`<span class="pager-info">${page} / ${pages} 页</span>`);
+      parts.push(`<button type="button" data-page="next" ${page >= pages ? "disabled" : ""}>下一页</button>`);
+      pagerEl.innerHTML = parts.join("");
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderCards();
+      const top = feed.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+
     function renderCards() {
       const posts = visiblePosts();
-      countEl.textContent = "显示 " + posts.length + " / " + allPosts.length + " 条";
+      const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+      if (currentPage > pages) currentPage = pages;
+      if (currentPage < 1) currentPage = 1;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pagePosts = posts.slice(start, start + PAGE_SIZE);
+      const shown = pagePosts.length;
+      countEl.textContent = posts.length
+        ? `显示第 ${start + 1}–${start + shown} 条，共 ${posts.length} / ${allPosts.length} 条`
+        : `显示 0 / ${allPosts.length} 条`;
       feed.innerHTML = posts.length ? "" : `<p class="empty">这个时间范围内没有帖子。</p>`;
-      for (const post of posts) {
+      for (const post of pagePosts) {
         const card = document.createElement("article");
         if (post.pinned) card.className = "pinned";
         const tags = (post.stocks || []).map((s) => `<span class="${tagClass(s.code)}">${s.name} ${s.code}${quoteSuffix(s.code)}</span>`).join("");
@@ -570,6 +631,7 @@
         }
         feed.appendChild(card);
       }
+      renderPager(posts.length, currentPage, pages);
     }
 
     function render(data) {
@@ -597,16 +659,28 @@
       preset = button.dataset.preset;
       document.getElementById("from").value = "";
       document.getElementById("to").value = "";
+      currentPage = 1;
       for (const item of document.querySelectorAll(".filters button")) item.classList.toggle("active", item === button);
       renderCards();
     });
     for (const id of ["from", "to"]) {
       document.getElementById(id).addEventListener("change", () => {
         preset = "custom";
+        currentPage = 1;
         for (const item of document.querySelectorAll(".filters button")) item.classList.remove("active");
         renderCards();
       });
     }
+    pagerEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-page]");
+      if (!button || button.disabled) return;
+      const posts = visiblePosts();
+      const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+      const key = button.dataset.page;
+      if (key === "prev") goToPage(Math.max(1, currentPage - 1));
+      else if (key === "next") goToPage(Math.min(pages, currentPage + 1));
+      else goToPage(Number(key) || 1);
+    });
 
     async function load() {
       const res = await fetch("data.json?t=" + Date.now());
