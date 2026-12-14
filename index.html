@@ -218,6 +218,127 @@
     .sig-row .label {
       border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted);
     }
+    .tabs {
+      display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap;
+    }
+    .tabs button {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 14px;
+      font-weight: 650; cursor: pointer;
+    }
+    .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .view[hidden] { display: none !important; }
+    .etf-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px; margin: 0 0 16px;
+    }
+    .etf-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .etf-card.up { border-color: #f0c5c0; background: #fff6f5; }
+    .etf-card.down { border-color: #b9dcc8; background: #f4fbf7; }
+    .etf-card .code { font-size: 12px; color: var(--muted); }
+    .etf-card .title { font-size: 15px; font-weight: 700; margin: 2px 0 8px; }
+    .etf-card .price {
+      font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1;
+    }
+    .etf-card .price.up { color: var(--red); }
+    .etf-card .price.down { color: var(--green); }
+    .etf-card .meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px;
+      font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .etf-card .badge {
+      display: inline-block; font-size: 11px; border-radius: 999px;
+      padding: 1px 8px; border: 1px solid var(--line); margin-left: 6px;
+    }
+    .etf-panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; margin: 0 0 16px;
+    }
+    .etf-panel h2 { margin: 0 0 8px; font-size: 15px; }
+    .etf-panel .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .etf-form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px 12px; align-items: end;
+    }
+    .etf-form label {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 12px; color: var(--muted);
+    }
+    .etf-form input, .etf-form select, .etf-form textarea {
+      border: 1px solid var(--line); background: #fff; border-radius: 8px;
+      padding: 7px 9px; font: inherit; font-size: 13px; color: var(--ink);
+    }
+    .etf-form textarea { grid-column: 1 / -1; min-height: 56px; resize: vertical; }
+    .etf-form .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .etf-form button[type="submit"], .etf-form button.secondary {
+      border: 1px solid var(--ink); background: var(--ink); color: #fff;
+      border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 13px;
+      font-weight: 650; cursor: pointer;
+    }
+    .etf-form button.secondary { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .etf-form .msg { font-size: 12px; color: var(--muted); }
+    .etf-form .msg.err { color: var(--red); }
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px; margin: 0 0 12px;
+    }
+    .stat-box {
+      background: #f6f3ee; border-radius: 10px; padding: 10px 12px; font-size: 13px;
+    }
+    .stat-box strong { display: block; margin-bottom: 6px; font-size: 13px; }
+    .stat-box .row {
+      display: flex; justify-content: space-between; gap: 8px;
+      margin: 3px 0; font-variant-numeric: tabular-nums; color: var(--muted);
+    }
+    .stat-box .row b { color: var(--ink); font-weight: 650; }
+    .stat-summary {
+      display: flex; flex-wrap: wrap; gap: 10px 16px;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .stat-summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .trade-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px;
+    }
+    .trade-toolbar select {
+      border: 1px solid var(--line); background: #fff; border-radius: 8px;
+      padding: 5px 8px; font: inherit; font-size: 13px;
+    }
+    .btn-del {
+      border: 1px solid var(--line); background: #fff; color: var(--muted);
+      border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer;
+    }
+    .btn-del:hover { color: var(--red); border-color: #f0c5c0; }
+    .etf-tip {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; margin: 0 0 16px;
+    }
+    .etf-tip.now-go { border-color: #b9dcc8; background: #f4fbf7; }
+    .etf-tip.now-wait { border-color: #e6d3aa; background: #f8efdc; }
+    .etf-tip.now-stop { border-color: #f0c5c0; background: #fff6f5; }
+    .etf-tip h2 { margin: 0 0 8px; font-size: 15px; }
+    .etf-tip .now-line {
+      font-size: 16px; font-weight: 700; margin: 0 0 8px; line-height: 1.35;
+    }
+    .etf-tip .detail { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .etf-tip .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .etf-tip .chip {
+      font-size: 12px; border-radius: 999px; padding: 3px 10px;
+      background: #fff; border: 1px solid var(--line); color: var(--ink);
+    }
+    .etf-tip .chip.em { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .etf-sched { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .etf-sched th, .etf-sched td {
+      text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .etf-sched th { color: var(--muted); font-weight: 600; }
+    .etf-sched tr.active td { background: rgba(28, 25, 21, 0.06); font-weight: 650; }
+    .etf-sched .tag-go { color: var(--green); font-weight: 700; }
+    .etf-sched .tag-wait { color: var(--pin); font-weight: 700; }
+    .etf-sched .tag-stop { color: var(--red); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -234,53 +355,160 @@
       </div>
       <div class="live"><span class="dot"></span><span id="status">监控中</span></div>
     </header>
-    <div class="stats" id="stats"></div>
-    <div class="bar">
-      <span id="check"></span>
-      <span id="note"></span>
-    </div>
-    <section class="quotes" id="quotes-panel" hidden>
-      <div class="quotes-head">
-        <strong>帖内个股行情</strong>
-        <span id="quote-time">—</span>
-        <span id="quote-hint" style="width:100%;font-size:12px;color:var(--muted);font-weight:normal">来源：东方财富推送价，与同花顺/券商可能有 1～2 个价位差，盘中会随成交跳动，仅供参考。</span>
+    <nav class="tabs" id="main-tabs" aria-label="主功能">
+      <button type="button" data-view="posts" class="active">帖子观察</button>
+      <button type="button" data-view="etf">ETF做T</button>
+    </nav>
+
+    <div class="view" id="view-posts">
+      <div class="stats" id="stats"></div>
+      <div class="bar">
+        <span id="check"></span>
+        <span id="note"></span>
       </div>
-      <div class="quotes-grid" id="quotes-grid"></div>
-    </section>
-    <section class="track-panel" id="track-panel" hidden>
-      <h2>跟帖盈亏跟踪</h2>
-      <p class="track-note" id="track-note"></p>
-      <div class="track-summary" id="track-summary"></div>
-      <div style="overflow-x:auto">
-        <table class="track-table" id="track-table">
-          <thead>
-            <tr>
-              <th>发帖</th>
-              <th>动作</th>
-              <th>标的</th>
-              <th>基准</th>
-              <th>冲高</th>
-              <th>回撤</th>
-              <th>当日/现价</th>
-              <th>T+1收</th>
-              <th>路径</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <section class="quotes" id="quotes-panel" hidden>
+        <div class="quotes-head">
+          <strong>帖内个股行情</strong>
+          <span id="quote-time">—</span>
+          <span id="quote-hint" style="width:100%;font-size:12px;color:var(--muted);font-weight:normal">来源：东方财富推送价，与同花顺/券商可能有 1～2 个价位差，盘中会随成交跳动，仅供参考。</span>
+        </div>
+        <div class="quotes-grid" id="quotes-grid"></div>
+      </section>
+      <section class="track-panel" id="track-panel" hidden>
+        <h2>跟帖盈亏跟踪</h2>
+        <p class="track-note" id="track-note"></p>
+        <div class="track-summary" id="track-summary"></div>
+        <div style="overflow-x:auto">
+          <table class="track-table" id="track-table">
+            <thead>
+              <tr>
+                <th>发帖</th>
+                <th>动作</th>
+                <th>标的</th>
+                <th>基准</th>
+                <th>冲高</th>
+                <th>回撤</th>
+                <th>当日/现价</th>
+                <th>T+1收</th>
+                <th>路径</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="filters" id="filters">
+        <button type="button" data-preset="all" class="active">全部</button>
+        <button type="button" data-preset="today">今天</button>
+        <button type="button" data-preset="7">近 7 天</button>
+        <button type="button" data-preset="30">近 30 天</button>
+        <label>从 <input type="date" id="from" /></label>
+        <label>到 <input type="date" id="to" /></label>
       </div>
-    </section>
-    <div class="filters" id="filters">
-      <button type="button" data-preset="all" class="active">全部</button>
-      <button type="button" data-preset="today">今天</button>
-      <button type="button" data-preset="7">近 7 天</button>
-      <button type="button" data-preset="30">近 30 天</button>
-      <label>从 <input type="date" id="from" /></label>
-      <label>到 <input type="date" id="to" /></label>
+      <p class="count" id="count"></p>
+      <div class="feed" id="feed"></div>
+      <nav class="pager" id="pager" hidden aria-label="帖子分页"></nav>
     </div>
-    <p class="count" id="count"></p>
-    <div class="feed" id="feed"></div>
-    <nav class="pager" id="pager" hidden aria-label="帖子分页"></nav>
+
+    <div class="view" id="view-etf" hidden>
+      <p class="hint" id="etf-quote-time" style="margin:0 0 12px;font-size:12px;color:var(--muted)">行情加载中…</p>
+      <div class="etf-grid" id="etf-quote-grid"></div>
+
+      <section class="etf-tip now-wait" id="etf-tip">
+        <h2>此刻做T提示（主做 510300）</h2>
+        <p class="now-line" id="etf-tip-now">计算中…</p>
+        <p class="detail" id="etf-tip-detail"></p>
+        <div class="chips" id="etf-tip-chips"></div>
+        <div style="overflow-x:auto">
+          <table class="etf-sched" id="etf-sched-table">
+            <thead>
+              <tr>
+                <th>时段</th>
+                <th>状态</th>
+                <th>动作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint" style="margin:10px 0 0">规则：开盘±0.5%常态可正/倒；高开≥0.5%只正T；低开≤-0.5%偏弱只倒T。目标价差约 0.3%～0.8%。513310 溢价高则少做。仅供个人笔记，不构成投资建议。</p>
+      </section>
+
+      <section class="etf-panel">
+        <h2>录入做T</h2>
+        <p class="hint">510300 为 T+1（需底仓正/倒T）；513310 为跨境真 T+0。盈亏≈(卖价−买价)×数量−手续费。芯片请尽量填溢价%。</p>
+        <form class="etf-form" id="etf-form">
+          <label>日期 <input type="date" name="date" required /></label>
+          <label>时间 <input type="time" name="time" required /></label>
+          <label>标的
+            <select name="code" id="etf-code">
+              <option value="510300">510300 沪深300ETF</option>
+              <option value="513310">513310 中韩半导体ETF</option>
+            </select>
+          </label>
+          <label>方向
+            <select name="side">
+              <option value="正T">正T（先买后卖）</option>
+              <option value="倒T">倒T（先卖后买）</option>
+            </select>
+          </label>
+          <label>卖出价 <input type="number" name="sell_price" step="0.001" min="0" required /></label>
+          <label>卖出数量 <input type="number" name="sell_qty" step="100" min="100" required /></label>
+          <label>买入价 <input type="number" name="buy_price" step="0.001" min="0" required /></label>
+          <label>买入数量 <input type="number" name="buy_qty" step="100" min="100" required /></label>
+          <label>手续费 <input type="number" name="fee" step="0.01" min="0" value="0" /></label>
+          <label>开盘相对昨收% <input type="number" name="open_pct" step="0.01" id="etf-open-pct" placeholder="如 0.3" /></label>
+          <label id="etf-premium-wrap">溢价%（513310） <input type="number" name="premium_pct" step="0.01" id="etf-premium" placeholder="可选" /></label>
+          <textarea name="note" placeholder="备注：如开盘常态、尾盘补齐仓位…"></textarea>
+          <div class="actions">
+            <button type="submit">保存一笔</button>
+            <button type="button" class="secondary" id="etf-fill-quote">用现价预填</button>
+            <span class="msg" id="etf-form-msg"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="etf-panel">
+        <h2>复盘统计</h2>
+        <p class="hint">按开盘区间（常态±0.5% / 高开 / 低开）、正倒T、513310 溢价档自动汇总。</p>
+        <div class="stat-summary" id="etf-stat-summary"></div>
+        <div class="stat-grid" id="etf-stat-grid"></div>
+      </section>
+
+      <section class="etf-panel">
+        <h2>台账</h2>
+        <div class="trade-toolbar">
+          <label style="font-size:13px;color:var(--muted)">筛选
+            <select id="etf-filter-code">
+              <option value="">全部</option>
+              <option value="510300">510300</option>
+              <option value="513310">513310</option>
+            </select>
+          </label>
+          <span style="font-size:12px;color:var(--muted)" id="etf-store-hint"></span>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="track-table" id="etf-trade-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>标的</th>
+                <th>方向</th>
+                <th>卖/买</th>
+                <th>数量</th>
+                <th>开盘%</th>
+                <th>溢价</th>
+                <th>盈亏</th>
+                <th>备注</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
     <footer id="foot"></footer>
   </div>
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看大图">
@@ -306,6 +534,17 @@
     /** @type {"eastmoney-live"|"tencent-live"|"api"|null} */
     let quoteSourceMode = null;
     let liveFailStreak = 0;
+
+    const ETF_META = {
+      "510300": { name: "沪深300ETF华泰柏瑞", t0: false },
+      "513310": { name: "中韩半导体ETF华泰柏瑞", t0: true },
+    };
+    const ETF_CODES = Object.keys(ETF_META);
+    const LS_TRADES_KEY = "etf_t_trades_v1";
+    /** @type {{updated_at?: string, note?: string, trades: object[], stats?: object}} */
+    let etfData = { trades: [], stats: null };
+    let etfUseApi = null; // null=未知, true=本机API, false=localStorage
+    let currentView = "posts";
 
     function fmtPct(v) {
       if (v == null || Number.isNaN(v)) return "—";
@@ -460,6 +699,7 @@
       quoteStocks = incoming;
       quoteMeta = { ...data, source: src };
       renderQuotePanel();
+      renderEtfQuotes();
       renderCards();
     }
 
@@ -485,6 +725,9 @@
           if (/^\d{6}$/.test(code)) map.set(code, s.name || "");
         }
       }
+      for (const code of ETF_CODES) {
+        map.set(code, ETF_META[code].name);
+      }
       return map;
     }
 
@@ -508,11 +751,20 @@
         const code = String(row.f12).padStart(6, "0");
         const price = Number(row.f2);
         if (!Number.isFinite(price)) continue;
+        const open = Number(row.f17);
+        const prev = Number(row.f18);
+        let open_pct = null;
+        if (Number.isFinite(open) && Number.isFinite(prev) && prev > 0) {
+          open_pct = ((open - prev) / prev) * 100;
+        }
         stocks[code] = {
           name: row.f14 || codeMap.get(code) || code,
           price,
           change_pct: Number(row.f3),
           change_amt: Number(row.f4),
+          open: Number.isFinite(open) ? open : null,
+          prev_close: Number.isFinite(prev) ? prev : null,
+          open_pct,
         };
       }
       return stocks;
@@ -540,7 +792,7 @@
       const codeMap = collectStockCodes();
       if (!codeMap.size) return false;
       const secids = [...codeMap.keys()].map(eastmoneySecid).join(",");
-      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4&secids=${encodeURIComponent(secids)}`;
+      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4,f17,f18&secids=${encodeURIComponent(secids)}`;
       let payload = null;
       try {
         const res = await fetch(url, { cache: "no-store" });
@@ -595,11 +847,19 @@
           change_amt = price - prev;
           change_pct = (change_amt / prev) * 100;
         }
+        const open = Number(parts[5]);
+        let open_pct = null;
+        if (Number.isFinite(open) && Number.isFinite(prev) && prev > 0) {
+          open_pct = ((open - prev) / prev) * 100;
+        }
         stocks[code] = {
           name: parts[1] || codeMap.get(code) || code,
           price,
           change_pct: Number.isFinite(change_pct) ? change_pct : 0,
           change_amt: Number.isFinite(change_amt) ? change_amt : 0,
+          open: Number.isFinite(open) ? open : null,
+          prev_close: Number.isFinite(prev) ? prev : null,
+          open_pct,
         };
         try { delete window[key]; } catch (_) { window[key] = undefined; }
       }
@@ -790,7 +1050,7 @@
       document.getElementById("note").textContent = m.note || "";
       const sec = m.interval_seconds || (m.interval_minutes ? m.interval_minutes * 60 : 30);
       document.getElementById("foot").innerHTML =
-        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；个股行情约每 12 秒刷新（略有延迟）。不构成投资建议。`;
+        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；行情约每 15 秒刷新。可切到「ETF做T」记 510300/513310。不构成投资建议。`;
       allPosts = data.posts || [];
       renderCards();
     }
@@ -833,10 +1093,516 @@
       } catch (_) { /* 静态页无文件时忽略 */ }
     }
 
+    function openBucket(openPct) {
+      if (openPct == null || Number.isNaN(Number(openPct))) return "未知";
+      const v = Number(openPct);
+      if (v > 0.5) return "高开";
+      if (v < -0.5) return "低开";
+      return "常态";
+    }
+
+    function premiumBucket(prem, code) {
+      if (code !== "513310") return "不适用";
+      if (prem == null || prem === "" || Number.isNaN(Number(prem))) return "未知";
+      const v = Number(prem);
+      if (v >= 3) return "风险";
+      if (v >= 1) return "偏高";
+      return "可控";
+    }
+
+    function calcPnl(t) {
+      const sellP = Number(t.sell_price);
+      const buyP = Number(t.buy_price);
+      const sellQ = Number(t.sell_qty || t.qty || 0);
+      const buyQ = Number(t.buy_qty || t.qty || 0);
+      const fee = Number(t.fee || 0);
+      if (![sellP, buyP, sellQ, buyQ].every(Number.isFinite) || sellQ <= 0 || buyQ <= 0) return null;
+      if (Math.abs(sellQ - buyQ) < 1e-9) return Math.round(((sellP - buyP) * sellQ - fee) * 100) / 100;
+      return Math.round((sellP * sellQ - buyP * buyQ - fee) * 100) / 100;
+    }
+
+    function enrichTradeLocal(t) {
+      const code = String(t.code || "").padStart(6, "0");
+      const openPct = t.open_pct === "" || t.open_pct == null ? null : Number(t.open_pct);
+      const prem = t.premium_pct === "" || t.premium_pct == null ? null : Number(t.premium_pct);
+      return {
+        ...t,
+        code,
+        name: t.name || (ETF_META[code] && ETF_META[code].name) || code,
+        pnl: calcPnl(t),
+        open_pct: Number.isFinite(openPct) ? openPct : null,
+        premium_pct: Number.isFinite(prem) ? prem : null,
+        open_bucket: openBucket(openPct),
+        premium_bucket: premiumBucket(prem, code),
+      };
+    }
+
+    function groupStats(trades, key) {
+      const map = {};
+      for (const t of trades) {
+        const k = String(t[key] || "未知");
+        (map[k] || (map[k] = [])).push(t);
+      }
+      return Object.keys(map).sort((a, b) => map[b].length - map[a].length).map((name) => {
+        const items = map[name];
+        const pnls = items.map((t) => t.pnl).filter((p) => p != null);
+        const wins = pnls.filter((p) => p > 0);
+        return {
+          bucket: name,
+          count: items.length,
+          win_count: wins.length,
+          win_rate: pnls.length ? Math.round((wins.length / pnls.length) * 1000) / 10 : null,
+          net_pnl: pnls.length ? Math.round(pnls.reduce((a, b) => a + b, 0) * 100) / 100 : null,
+          avg_pnl: pnls.length ? Math.round((pnls.reduce((a, b) => a + b, 0) / pnls.length) * 100) / 100 : null,
+        };
+      });
+    }
+
+    function buildStatsLocal(trades) {
+      const enriched = trades.map(enrichTradeLocal);
+      const pnls = enriched.map((t) => t.pnl).filter((p) => p != null);
+      const wins = pnls.filter((p) => p > 0);
+      const byCodeMap = {};
+      for (const t of enriched) (byCodeMap[t.code] || (byCodeMap[t.code] = [])).push(t);
+      const by_code = Object.keys(byCodeMap).map((code) => {
+        const items = byCodeMap[code];
+        const cps = items.map((t) => t.pnl).filter((p) => p != null);
+        const cwin = cps.filter((p) => p > 0);
+        return {
+          code,
+          name: items[0].name || code,
+          count: items.length,
+          win_rate: cps.length ? Math.round((cwin.length / cps.length) * 1000) / 10 : null,
+          net_pnl: cps.length ? Math.round(cps.reduce((a, b) => a + b, 0) * 100) / 100 : null,
+        };
+      });
+      return {
+        total: enriched.length,
+        win_count: wins.length,
+        win_rate: pnls.length ? Math.round((wins.length / pnls.length) * 1000) / 10 : null,
+        net_pnl: pnls.length ? Math.round(pnls.reduce((a, b) => a + b, 0) * 100) / 100 : null,
+        avg_pnl: pnls.length ? Math.round((pnls.reduce((a, b) => a + b, 0) / pnls.length) * 100) / 100 : null,
+        by_code,
+        by_open: groupStats(enriched, "open_bucket"),
+        by_side: groupStats(enriched, "side"),
+        by_premium: groupStats(enriched.filter((t) => t.code === "513310"), "premium_bucket"),
+      };
+    }
+
+    function readLocalTrades() {
+      try {
+        const raw = localStorage.getItem(LS_TRADES_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : (parsed.trades || []);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeLocalTrades(trades) {
+      localStorage.setItem(LS_TRADES_KEY, JSON.stringify({ trades, updated_at: formatLocalTime() }));
+    }
+
+    function setEtfPayload(data, viaApi) {
+      const trades = (data.trades || []).map(enrichTradeLocal);
+      trades.sort((a, b) => String(b.date + b.time + (b.created_at || "")).localeCompare(String(a.date + a.time + (a.created_at || ""))));
+      etfData = {
+        updated_at: data.updated_at || null,
+        note: data.note || "",
+        trades,
+        stats: data.stats || buildStatsLocal(trades),
+      };
+      if (viaApi != null) etfUseApi = viaApi;
+      renderEtfAll();
+    }
+
+    async function loadEtfTrades() {
+      try {
+        const res = await fetch("/api/t-trades?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (!data.error) {
+            setEtfPayload(data, true);
+            writeLocalTrades(data.trades || []);
+            return;
+          }
+        }
+      } catch (_) { /* 静态页无 API */ }
+      try {
+        const res = await fetch("t_trades.json?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          const fileTrades = data.trades || [];
+          const local = readLocalTrades();
+          // 本地有更新记录时优先本地（Pages 只读）
+          const trades = local.length >= fileTrades.length ? local : fileTrades;
+          setEtfPayload({ ...data, trades, stats: buildStatsLocal(trades) }, false);
+          return;
+        }
+      } catch (_) { /* ignore */ }
+      const local = readLocalTrades();
+      setEtfPayload({ trades: local, stats: buildStatsLocal(local) }, false);
+    }
+
+    const ETF_SCHED = [
+      { start: 9 * 60 + 15, end: 9 * 60 + 30, label: "9:15～9:30", status: "wait", action: "只观察开盘%，定正T/倒T/不做，不下单" },
+      { start: 9 * 60 + 30, end: 9 * 60 + 45, label: "9:30～9:45", status: "stop", action: "前15分钟噪音大，默认不做T" },
+      { start: 9 * 60 + 45, end: 10 * 60, label: "9:45～10:00", status: "wait", action: "常态日可轻仓试半仓；跳空日仍观望" },
+      { start: 10 * 60, end: 10 * 60 + 30, label: "10:00～10:30", status: "go", action: "主战场：触发预设买卖点就做，目标0.3%～0.8%" },
+      { start: 10 * 60 + 30, end: 11 * 60 + 30, label: "10:30～11:30", status: "wait", action: "补做上午未完成的一笔；已做成则停" },
+      { start: 11 * 60 + 30, end: 13 * 60, label: "11:30～13:00", status: "stop", action: "休市，不算账不加计划" },
+      { start: 13 * 60, end: 13 * 60 + 30, label: "13:00～13:30", status: "wait", action: "午后先看20～30分钟，默认暂缓" },
+      { start: 13 * 60 + 30, end: 14 * 60 + 30, label: "13:30～14:30", status: "go", action: "次战场：上午没做成或明显回撤/冲高可做第2笔" },
+      { start: 14 * 60 + 30, end: 14 * 60 + 50, label: "14:30～14:50", status: "wait", action: "只补齐到计划仓位，不开新方向" },
+      { start: 14 * 60 + 50, end: 15 * 60, label: "14:50～15:00", status: "stop", action: "停止新开T，避免尾盘抽砸" },
+    ];
+
+    function minutesNow(d) {
+      const now = d || new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+
+    function currentSchedSlot(d) {
+      const now = d || new Date();
+      const day = now.getDay();
+      if (day === 0 || day === 6) return { off: true, label: "周末", status: "stop", action: "休市" };
+      const m = minutesNow(now);
+      if (m < 9 * 60 + 15 || m >= 15 * 60) {
+        return { off: true, label: "非交易时段", status: "stop", action: m < 9 * 60 + 15 ? "未开盘，先定今晚计划" : "已收盘，去记台账复盘" };
+      }
+      for (const slot of ETF_SCHED) {
+        if (m >= slot.start && m < slot.end) return { ...slot, off: false };
+      }
+      return { off: true, label: "—", status: "stop", action: "非交易时段" };
+    }
+
+    function openSideAdvice(openPct) {
+      if (openPct == null || Number.isNaN(Number(openPct))) {
+        return { side: "观望", text: "尚无开盘%，先等开盘再定方向", mode: "wait" };
+      }
+      const v = Number(openPct);
+      if (v > 0.5) return { side: "正T", text: `高开 ${fmtPct(v)}：只做正T（逢低买、冲高卖旧仓），不要倒T`, mode: "go" };
+      if (v < -0.5) return { side: "倒T", text: `低开 ${fmtPct(v)}：偏弱则只做倒T（逢高卖、低接），不急抄死底`, mode: "go" };
+      return { side: "正T或倒T", text: `开盘常态 ${fmtPct(v)}（±0.5%内）：可按分时做正/倒T，目标0.3%～0.8%`, mode: "go" };
+    }
+
+    function buildEtfTip() {
+      const slot = currentSchedSlot();
+      const q300 = quoteStocks["510300"] || {};
+      const advice = openSideAdvice(q300.open_pct);
+      const status = slot.off ? "stop" : slot.status;
+      let tone = "now-wait";
+      let headline = "";
+      let detail = "";
+
+      if (slot.off || status === "stop") {
+        tone = "now-stop";
+        headline = `现在：不做新T · ${slot.label}`;
+        detail = `${slot.action}。开盘方向参考：${advice.text}`;
+      } else if (status === "go") {
+        tone = "now-go";
+        headline = `现在：可以做T · ${slot.label} · 建议 ${advice.side}`;
+        detail = `${slot.action}。${advice.text}。主做510300；513310仅溢价可控时小仓。`;
+      } else {
+        tone = "now-wait";
+        headline = `现在：观望/轻仓 · ${slot.label} · 方向倾向 ${advice.side}`;
+        detail = `${slot.action}。${advice.text}`;
+      }
+
+      const chips = [
+        { text: `时段 ${slot.label}`, em: true },
+        { text: `方向 ${advice.side}`, em: status === "go" },
+        { text: `510300开盘 ${q300.open_pct != null ? fmtPct(q300.open_pct) : "—"} · ${openBucket(q300.open_pct)}` },
+        { text: `目标价差 0.3%～0.8%` },
+        { text: status === "go" ? "主/次战场" : status === "stop" ? "禁止新开" : "等待确认" },
+      ];
+
+      return { tone, headline, detail, chips, slot, advice, status };
+    }
+
+    function renderEtfTip() {
+      const box = document.getElementById("etf-tip");
+      if (!box) return;
+      const tip = buildEtfTip();
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("etf-tip-now").textContent = tip.headline;
+      document.getElementById("etf-tip-detail").textContent = tip.detail;
+      document.getElementById("etf-tip-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+
+      const m = minutesNow();
+      const day = new Date().getDay();
+      const weekend = day === 0 || day === 6;
+      const tbody = document.querySelector("#etf-sched-table tbody");
+      tbody.innerHTML = ETF_SCHED.map((s) => {
+        const active = !weekend && m >= s.start && m < s.end;
+        const tag =
+          s.status === "go" ? '<span class="tag-go">主做</span>'
+          : s.status === "stop" ? '<span class="tag-stop">停</span>'
+          : '<span class="tag-wait">看</span>';
+        return `<tr class="${active ? "active" : ""}">
+          <td>${s.label}${active ? " ← 当前" : ""}</td>
+          <td>${tag}</td>
+          <td>${s.action}</td>
+        </tr>`;
+      }).join("");
+
+      // 仅自动填开盘%（不抢改方向，避免录入中被刷新覆盖）
+      const form = document.getElementById("etf-form");
+      const q300 = quoteStocks["510300"] || {};
+      if (form && q300.open_pct != null && document.activeElement !== form.open_pct) {
+        form.open_pct.value = Number(q300.open_pct).toFixed(2);
+      }
+    }
+
+    function renderEtfQuotes() {
+      const grid = document.getElementById("etf-quote-grid");
+      if (!grid) return;
+      grid.innerHTML = ETF_CODES.map((code) => {
+        const q = quoteStocks[code] || {};
+        const meta = ETF_META[code];
+        const cls = pctClass(q.change_pct);
+        const price = q.price != null ? Number(q.price).toFixed(3) : "—";
+        const openTxt = q.open != null ? Number(q.open).toFixed(3) : "—";
+        const openPctTxt = q.open_pct != null ? fmtPct(q.open_pct) : "—";
+        const bucket = openBucket(q.open_pct);
+        return `<div class="etf-card ${cls}">
+          <div class="code">${code}<span class="badge">${meta.t0 ? "真T+0" : "T+1底仓T"}</span></div>
+          <div class="title">${meta.name}</div>
+          <div class="price ${cls}">${price} <span style="font-size:16px">${fmtPct(q.change_pct)}</span></div>
+          <div class="meta-row">
+            <span>开盘 ${openTxt}（${openPctTxt} · ${bucket}）</span>
+            <span>昨收 ${q.prev_close != null ? Number(q.prev_close).toFixed(3) : "—"}</span>
+          </div>
+        </div>`;
+      }).join("");
+      const when = quoteMeta.updated_at || "";
+      const sess = quoteMeta.market_session ? "盘中" : "休市";
+      document.getElementById("etf-quote-time").textContent = when
+        ? `ETF行情 ${when} · ${sess}（延迟供参考，不构成投资建议）`
+        : `ETF行情 · ${sess}`;
+      renderEtfTip();
+    }
+
+    function renderStatBox(title, rows) {
+      if (!rows || !rows.length) {
+        return `<div class="stat-box"><strong>${title}</strong><div class="row"><span>暂无数据</span><b>—</b></div></div>`;
+      }
+      const body = rows.map((r) => {
+        const wr = r.win_rate != null ? r.win_rate + "%" : "—";
+        const pnl = r.net_pnl != null ? r.net_pnl : "—";
+        const pnlCls = r.net_pnl > 0 ? "up" : r.net_pnl < 0 ? "down" : "";
+        return `<div class="row"><span>${r.bucket || r.name || r.code} · ${r.count}笔 · 胜${wr}</span><b class="${pnlCls}">${pnl}</b></div>`;
+      }).join("");
+      return `<div class="stat-box"><strong>${title}</strong>${body}</div>`;
+    }
+
+    function renderEtfStats() {
+      const sum = etfData.stats || buildStatsLocal(etfData.trades || []);
+      const el = document.getElementById("etf-stat-summary");
+      el.innerHTML = [
+        `<span>总笔数 <b>${sum.total || 0}</b></span>`,
+        sum.win_rate != null ? `<span>胜率 <b>${sum.win_rate}%</b>（赢${sum.win_count || 0}）</span>` : `<span>胜率 <b>—</b></span>`,
+        sum.net_pnl != null ? `<span>净盈亏 <b class="${sum.net_pnl > 0 ? "up" : sum.net_pnl < 0 ? "down" : ""}">${sum.net_pnl}</b></span>` : `<span>净盈亏 <b>—</b></span>`,
+        sum.avg_pnl != null ? `<span>笔均 <b>${sum.avg_pnl}</b></span>` : "",
+      ].filter(Boolean).join("");
+      document.getElementById("etf-stat-grid").innerHTML = [
+        renderStatBox("按标的", (sum.by_code || []).map((r) => ({ ...r, bucket: r.code }))),
+        renderStatBox("按开盘区间", sum.by_open || []),
+        renderStatBox("按正/倒T", sum.by_side || []),
+        renderStatBox("513310 溢价档", sum.by_premium || []),
+      ].join("");
+    }
+
+    function renderEtfTrades() {
+      const filter = document.getElementById("etf-filter-code").value;
+      const rows = (etfData.trades || []).filter((t) => !filter || t.code === filter);
+      const tbody = document.querySelector("#etf-trade-table tbody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty">还没有记录。盘中做完一笔就记下来。</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map((t) => {
+          const pnlCls = t.pnl > 0 ? "up" : t.pnl < 0 ? "down" : "";
+          const qty = t.sell_qty === t.buy_qty ? t.sell_qty : `${t.sell_qty}/${t.buy_qty}`;
+          return `<tr>
+            <td>${t.date || ""} ${t.time || ""}</td>
+            <td>${t.code}<br><span style="color:var(--muted)">${t.name || ""}</span></td>
+            <td>${t.side || ""}</td>
+            <td>${Number(t.sell_price).toFixed(3)} / ${Number(t.buy_price).toFixed(3)}</td>
+            <td>${qty}</td>
+            <td>${t.open_pct != null ? fmtPct(t.open_pct) : "—"}<br><span style="color:var(--muted)">${t.open_bucket || ""}</span></td>
+            <td>${t.code === "513310" ? (t.premium_pct != null ? fmtPct(t.premium_pct) : "—") : "—"}<br><span style="color:var(--muted)">${t.code === "513310" ? (t.premium_bucket || "") : ""}</span></td>
+            <td class="${pnlCls}">${t.pnl != null ? t.pnl : "—"}</td>
+            <td>${(t.note || "").replace(/</g, "&lt;")}</td>
+            <td><button type="button" class="btn-del" data-del="${t.id}">删</button></td>
+          </tr>`;
+        }).join("");
+      }
+      document.getElementById("etf-store-hint").textContent = etfUseApi
+        ? `存于本机 t_trades.json${etfData.updated_at ? " · " + etfData.updated_at : ""}`
+        : `存于浏览器 localStorage（静态页）；本机跑 serve.py 可写文件`;
+    }
+
+    function renderEtfAll() {
+      renderEtfQuotes();
+      renderEtfTip();
+      renderEtfStats();
+      renderEtfTrades();
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById("view-posts").hidden = view !== "posts";
+      document.getElementById("view-etf").hidden = view !== "etf";
+      for (const btn of document.querySelectorAll("#main-tabs button")) {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      }
+      if (view === "etf") renderEtfAll();
+    }
+
+    setInterval(() => {
+      if (currentView === "etf") renderEtfTip();
+    }, 20000);
+
+    function initEtfFormDefaults() {
+      const form = document.getElementById("etf-form");
+      const now = new Date();
+      form.date.value = ymd(now);
+      const pad = (n) => String(n).padStart(2, "0");
+      form.time.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
+    function fillEtfFormFromQuote() {
+      const form = document.getElementById("etf-form");
+      const code = form.code.value;
+      const q = quoteStocks[code];
+      if (!q || q.price == null) {
+        document.getElementById("etf-form-msg").textContent = "暂无行情，稍后再试";
+        document.getElementById("etf-form-msg").className = "msg err";
+        return;
+      }
+      form.sell_price.value = Number(q.price).toFixed(3);
+      form.buy_price.value = Number(q.price).toFixed(3);
+      if (!form.sell_qty.value) form.sell_qty.value = "1000";
+      if (!form.buy_qty.value) form.buy_qty.value = form.sell_qty.value;
+      const openPct = q.open_pct != null ? q.open_pct : (quoteStocks["510300"] || {}).open_pct;
+      if (openPct != null) form.open_pct.value = Number(openPct).toFixed(2);
+      const advice = openSideAdvice(openPct);
+      if (advice.side === "正T" || advice.side === "倒T") form.side.value = advice.side;
+      document.getElementById("etf-form-msg").textContent =
+        `已填现价/开盘%；建议方向 ${advice.side}`;
+      document.getElementById("etf-form-msg").className = "msg";
+    }
+
+    async function submitEtfTrade(ev) {
+      ev.preventDefault();
+      const form = document.getElementById("etf-form");
+      const msg = document.getElementById("etf-form-msg");
+      const payload = {
+        date: form.date.value,
+        time: form.time.value,
+        code: form.code.value,
+        side: form.side.value,
+        sell_price: Number(form.sell_price.value),
+        buy_price: Number(form.buy_price.value),
+        sell_qty: Number(form.sell_qty.value),
+        buy_qty: Number(form.buy_qty.value),
+        fee: Number(form.fee.value || 0),
+        open_pct: form.open_pct.value === "" ? null : Number(form.open_pct.value),
+        premium_pct: form.code.value === "513310" && form.premium_pct.value !== ""
+          ? Number(form.premium_pct.value) : null,
+        note: form.note.value.trim(),
+      };
+      msg.className = "msg";
+      msg.textContent = "保存中…";
+      if (etfUseApi !== false) {
+        try {
+          const res = await fetch("/api/t-trades", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok !== false) {
+            setEtfPayload(data, true);
+            writeLocalTrades(data.trades || []);
+            msg.textContent = "已保存到本机台账";
+            form.note.value = "";
+            return;
+          }
+          if (res.ok === false || data.error) {
+            // API 存在但校验失败
+            if (res.status === 400) {
+              msg.textContent = data.error || "保存失败";
+              msg.className = "msg err";
+              return;
+            }
+          }
+        } catch (_) { /* fall through local */ }
+      }
+      const trade = enrichTradeLocal({
+        id: "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        ...payload,
+        name: ETF_META[payload.code].name,
+        created_at: formatLocalTime(),
+      });
+      const trades = [trade, ...readLocalTrades().map(enrichTradeLocal)];
+      writeLocalTrades(trades);
+      setEtfPayload({ trades, stats: buildStatsLocal(trades), updated_at: formatLocalTime() }, false);
+      msg.textContent = "已保存到浏览器（静态页模式）";
+      form.note.value = "";
+    }
+
+    async function deleteEtfTrade(id) {
+      if (!id || !confirm("删除这一笔？")) return;
+      if (etfUseApi) {
+        try {
+          const res = await fetch("/api/t-trades/" + encodeURIComponent(id), { method: "DELETE" });
+          const data = await res.json();
+          if (res.ok && data.ok !== false) {
+            setEtfPayload(data, true);
+            writeLocalTrades(data.trades || []);
+            return;
+          }
+        } catch (_) { /* fall through */ }
+      }
+      const trades = readLocalTrades().filter((t) => String(t.id) !== String(id));
+      writeLocalTrades(trades);
+      setEtfPayload({ trades, stats: buildStatsLocal(trades), updated_at: formatLocalTime() }, etfUseApi === true ? true : false);
+    }
+
+    document.getElementById("main-tabs").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-view]");
+      if (!btn) return;
+      switchView(btn.dataset.view);
+    });
+    document.getElementById("etf-form").addEventListener("submit", (ev) => {
+      submitEtfTrade(ev).catch((err) => {
+        const msg = document.getElementById("etf-form-msg");
+        msg.textContent = String(err.message || err);
+        msg.className = "msg err";
+      });
+    });
+    document.getElementById("etf-fill-quote").addEventListener("click", fillEtfFormFromQuote);
+    document.getElementById("etf-filter-code").addEventListener("change", renderEtfTrades);
+    document.getElementById("etf-code").addEventListener("change", () => {
+      document.getElementById("etf-premium-wrap").style.opacity =
+        document.getElementById("etf-code").value === "513310" ? "1" : "0.45";
+    });
+    document.querySelector("#etf-trade-table").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-del]");
+      if (!btn) return;
+      deleteEtfTrade(btn.dataset.del).catch(() => {});
+    });
+    initEtfFormDefaults();
+
     async function load() {
       const res = await fetch("data.json?t=" + Date.now());
       render(await res.json());
       await loadSignals();
+      await loadEtfTrades();
     }
 
     async function loadQuotes() {

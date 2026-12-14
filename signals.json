@@ -1,66 +1,16 @@
 {
-  "updated_at": "2026-12-14 13:45:26",
+  "updated_at": "2026-12-14 14:09:28",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 10,
+    "signal_count": 8,
     "t1_sample": 4,
     "t1_win_rate": 0.0,
-    "avg_max_up": 4.25,
-    "avg_max_down": -3.57,
-    "live_count": 6
+    "avg_max_up": 4.79,
+    "avg_max_down": -3.8,
+    "live_count": 4
   },
   "signals": [
-    {
-      "code": "000158",
-      "name": "常山北明",
-      "action": "切换",
-      "evidence": "南宁卖飞切常山",
-      "post_id": "2434458682",
-      "post_date": "2026-12-14",
-      "post_time": "09:54",
-      "post_at": "2026-12-14 09:54",
-      "baseline_rule": "发帖+5分钟",
-      "baseline_at": "2026-12-14 09:59",
-      "baseline_price": 24.16,
-      "baseline_source": "5分钟 2026-12-14 10:00 开",
-      "metrics": {
-        "max_up_pct": 2.86,
-        "max_down_pct": -2.98,
-        "day_close_pct": -0.54,
-        "live_pct": -0.54,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
-      },
-      "path_label": "震荡可T",
-      "status": "进行中"
-    },
-    {
-      "code": "600410",
-      "name": "华胜天成",
-      "action": "切换",
-      "evidence": "四川切华胜",
-      "post_id": "2434458682",
-      "post_date": "2026-12-14",
-      "post_time": "09:54",
-      "post_at": "2026-12-14 09:54",
-      "baseline_rule": "发帖+5分钟",
-      "baseline_at": "2026-12-14 09:59",
-      "baseline_price": 24.05,
-      "baseline_source": "5分钟 2026-12-14 10:00 开",
-      "metrics": {
-        "max_up_pct": 1.33,
-        "max_down_pct": -3.12,
-        "day_close_pct": -3.08,
-        "live_pct": -3.08,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
-      },
-      "path_label": "跟亏",
-      "status": "进行中"
-    },
     {
       "code": "600712",
       "name": "南宁百货",
@@ -77,8 +27,8 @@
       "metrics": {
         "max_up_pct": 14.11,
         "max_down_pct": -0.2,
-        "day_close_pct": 5.73,
-        "live_pct": 5.73,
+        "day_close_pct": 4.7,
+        "live_pct": 4.7,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -101,9 +51,9 @@
       "baseline_source": "5分钟 2026-12-14 09:35 开",
       "metrics": {
         "max_up_pct": 2.51,
-        "max_down_pct": -6.33,
-        "day_close_pct": -6.2,
-        "live_pct": -6.2,
+        "max_down_pct": -6.46,
+        "day_close_pct": -5.8,
+        "live_pct": -5.8,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -126,9 +76,9 @@
       "baseline_source": "5分钟 2026-12-14 09:35 开",
       "metrics": {
         "max_up_pct": 1.45,
-        "max_down_pct": -8.41,
-        "day_close_pct": -8.37,
-        "live_pct": -8.37,
+        "max_down_pct": -9.08,
+        "day_close_pct": -8.22,
+        "live_pct": -8.22,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -152,8 +102,8 @@
       "metrics": {
         "max_up_pct": 5.45,
         "max_down_pct": -2.4,
-        "day_close_pct": 3.53,
-        "live_pct": 3.53,
+        "day_close_pct": 3.85,
+        "live_pct": 3.85,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -180,8 +130,8 @@
         "day_close_pct": 0.0,
         "live_pct": null,
         "t1_open_pct": -3.81,
-        "t1_close_pct": -9.77,
-        "t3_close_pct": -9.77
+        "t1_close_pct": -9.39,
+        "t3_close_pct": -9.39
       },
       "path_label": "波动很小",
       "status": "已观察"
@@ -205,8 +155,8 @@
         "day_close_pct": 1.16,
         "live_pct": null,
         "t1_open_pct": 1.56,
-        "t1_close_pct": -6.95,
-        "t3_close_pct": -6.95
+        "t1_close_pct": -6.79,
+        "t3_close_pct": -6.79
       },
       "path_label": "冲高回落",
       "status": "已观察"
@@ -230,8 +180,8 @@
         "day_close_pct": -1.5,
         "live_pct": null,
         "t1_open_pct": -5.25,
-        "t1_close_pct": -11.12,
-        "t3_close_pct": -11.12
+        "t1_close_pct": -10.75,
+        "t3_close_pct": -10.75
       },
       "path_label": "冲高回落",
       "status": "已观察"
@@ -255,8 +205,8 @@
         "day_close_pct": -10.75,
         "live_pct": null,
         "t1_open_pct": -6.87,
-        "t1_close_pct": -3.58,
-        "t3_close_pct": -3.58
+        "t1_close_pct": -3.28,
+        "t3_close_pct": -3.28
       },
       "path_label": "跟亏",
       "status": "已观察"
