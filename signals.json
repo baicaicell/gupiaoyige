@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-15 17:32:59",
+  "updated_at": "2026-12-15 23:35:23",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 10,
-    "t1_sample": 8,
-    "t1_win_rate": 25.0,
-    "avg_max_up": 4.14,
-    "avg_max_down": -4.72,
+    "signal_count": 9,
+    "t1_sample": 7,
+    "t1_win_rate": 28.6,
+    "avg_max_up": 4.47,
+    "avg_max_down": -4.05,
     "live_count": 2
   },
   "signals": [
@@ -234,31 +234,6 @@
         "t3_close_pct": -17.0
       },
       "path_label": "冲高回落",
-      "status": "已观察"
-    },
-    {
-      "code": "002086",
-      "name": "东海洋",
-      "action": "做T",
-      "evidence": "做t东海洋",
-      "post_id": "2433822359",
-      "post_date": "2026-12-10",
-      "post_time": "21:06",
-      "post_at": "2026-12-10 21:06",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-11 09:30",
-      "baseline_price": 6.7,
-      "baseline_source": "5分钟 2026-12-11 09:35 开",
-      "metrics": {
-        "max_up_pct": 1.19,
-        "max_down_pct": -10.75,
-        "day_close_pct": -10.75,
-        "live_pct": null,
-        "t1_open_pct": -6.87,
-        "t1_close_pct": -1.79,
-        "t3_close_pct": -0.3
-      },
-      "path_label": "跟亏",
       "status": "已观察"
     }
   ]

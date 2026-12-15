@@ -1,12 +1,21 @@
 {
-  "updated_at": "2026-12-15 17:35:31",
-  "fetched_at": "2026-12-15 17:35:31",
+  "updated_at": "2026-12-15 23:36:53",
+  "fetched_at": "2026-12-15 23:36:53",
   "quote_market_at": "2026-12-15 16:14:59",
   "market_session": false,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
   "error": null,
   "stocks": {
+    "000721": {
+      "name": "西安饮食",
+      "price": 9.97,
+      "change_pct": -0.8,
+      "change_amt": -0.08,
+      "open": 10.6,
+      "prev_close": 10.05,
+      "open_pct": 5.47
+    },
     "000158": {
       "name": "常山北明",
       "price": 22.66,
@@ -15,6 +24,15 @@
       "open": 25.15,
       "prev_close": 25.18,
       "open_pct": -0.12
+    },
+    "600410": {
+      "name": "华胜天成",
+      "price": 22.0,
+      "change_pct": -6.3,
+      "change_amt": -1.48,
+      "open": 23.47,
+      "prev_close": 23.48,
+      "open_pct": -0.04
     },
     "600797": {
       "name": "浙大网新",
@@ -33,24 +51,6 @@
       "open": 6.7,
       "prev_close": 6.58,
       "open_pct": 1.82
-    },
-    "600410": {
-      "name": "华胜天成",
-      "price": 22.0,
-      "change_pct": -6.3,
-      "change_amt": -1.48,
-      "open": 23.47,
-      "prev_close": 23.48,
-      "open_pct": -0.04
-    },
-    "000721": {
-      "name": "西安饮食",
-      "price": 9.97,
-      "change_pct": -0.8,
-      "change_amt": -0.08,
-      "open": 10.6,
-      "prev_close": 10.05,
-      "open_pct": 5.47
     },
     "600839": {
       "name": "四川长虹",
