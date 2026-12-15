@@ -296,12 +296,18 @@
     .k-card .k-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
     .k-card .k-code { font-size: 13px; font-weight: 700; }
     .k-card .k-verdict { font-size: 14px; font-weight: 800; }
-    .k-card .k-side { margin: 6px 0; font-size: 15px; font-weight: 700; }
+    .k-card .k-side { margin: 6px 0; font-size: 18px; font-weight: 800; }
     .k-card .k-reason { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .k-card .k-bands {
+      margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.55;
+    }
+    .k-card .k-bands .buy { color: var(--red); font-weight: 700; }
+    .k-card .k-bands .sell { color: var(--green); font-weight: 700; }
     .k-card .k-stats {
       display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px;
       font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
     }
+    .etf-sched { display: none; }
   </style>
 </head>
 <body>
@@ -377,31 +383,18 @@
       <p class="hint" id="etf-quote-time" style="margin:0 0 12px;font-size:12px;color:var(--muted)">行情加载中…</p>
       <div class="etf-grid" id="etf-quote-grid"></div>
 
-      <section class="etf-panel" id="etf-k-panel">
-        <h2>日K做T结论</h2>
-        <p class="hint" id="etf-k-summary">正在根据近90日K振幅/开盘跳空分析…</p>
-        <div class="etf-grid" id="etf-k-grid"></div>
-        <p class="hint" id="etf-k-note" style="margin-top:8px"></p>
-      </section>
-
       <section class="etf-tip now-wait" id="etf-tip">
-        <h2>此刻时段提示（叠加日K）</h2>
+        <h2>近月高低 · 买卖提醒（主做 510300）</h2>
         <p class="now-line" id="etf-tip-now">计算中…</p>
         <p class="detail" id="etf-tip-detail"></p>
         <div class="chips" id="etf-tip-chips"></div>
-        <div style="overflow-x:auto">
-          <table class="etf-sched" id="etf-sched-table">
-            <thead>
-              <tr>
-                <th>时段</th>
-                <th>状态</th>
-                <th>动作</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="hint" style="margin:10px 0 0">时段表 + 上方日K结论一起看。主做510300；513310溢价高则少做。仅供个人笔记，不构成投资建议。</p>
+      </section>
+
+      <section class="etf-panel" id="etf-k-panel">
+        <h2>两只 ETF 买卖带</h2>
+        <p class="hint" id="etf-k-summary">正在拉取近约22个交易日真实日K…</p>
+        <div class="etf-grid" id="etf-k-grid"></div>
+        <p class="hint" id="etf-k-note" style="margin-top:8px"></p>
       </section>
     </div>
 
@@ -945,7 +938,7 @@
       document.getElementById("note").textContent = m.note || "";
       const sec = m.interval_seconds || (m.interval_minutes ? m.interval_minutes * 60 : 30);
       document.getElementById("foot").innerHTML =
-        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；行情约每 15 秒刷新。可切到「ETF做T」看日K结论。不构成投资建议。`;
+        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；行情约每 15 秒刷新。可切到「ETF做T」看近月高低买卖提醒。不构成投资建议。`;
       allPosts = data.posts || [];
       renderCards();
     }
@@ -996,99 +989,81 @@
       return "常态";
     }
 
-    function median(vals) {
-      if (!vals.length) return null;
-      const s = vals.slice().sort((a, b) => a - b);
-      const m = Math.floor(s.length / 2);
-      return s.length % 2 ? s[m] : Math.round(((s[m - 1] + s[m]) / 2) * 100) / 100;
-    }
-
-    function analyzeKlinesLocal(code, klines) {
+    function analyzeKlinesLocal(code, klines, livePrice) {
       const meta = ETF_META[code] || { name: code, t0: false };
-      if (!klines || klines.length < 5) {
-        return { code, name: meta.name, t0: meta.t0, verdict: "无数据", can_t: false, side: "观望", reason: "日K不足", stats: {} };
+      if (!klines || klines.length < 8) {
+        return { code, name: meta.name, t0: meta.t0, alert: "无数据", verdict: "无数据", side: "观望", reason: "日K不足", stats: {} };
       }
-      const last20 = klines.slice(-20);
-      const amps20 = last20.map((k) => k.amplitude).filter((x) => x != null);
-      const med20 = median(amps20);
-      const today = klines[klines.length - 1];
-      const prev = klines[klines.length - 2];
+      const window = klines.length >= 22 ? klines.slice(-22) : klines.slice();
+      const last10 = window.slice(-10);
+      const month_low = Math.min(...window.map((k) => k.low));
+      const month_high = Math.max(...window.map((k) => k.high));
+      const last10_low = Math.min(...last10.map((k) => k.low));
+      const last10_high = Math.max(...last10.map((k) => k.high));
+      let span = month_high - month_low;
+      if (span <= 0) span = month_high * 0.01 || 0.01;
+      const buy_from = Math.round(month_low * 1000) / 1000;
+      const buy_to = Math.round((month_low + span * 0.28) * 1000) / 1000;
+      const sell_from = Math.round((month_high - span * 0.28) * 1000) / 1000;
+      const sell_to = Math.round(month_high * 1000) / 1000;
+      const today = window[window.length - 1];
+      const prev = window[window.length - 2];
+      const price = livePrice > 0 ? livePrice : today.close;
       let open_pct = null;
       if (prev && prev.close) open_pct = Math.round(((today.open - prev.close) / prev.close) * 10000) / 100;
-      const closes = last20.map((k) => k.close);
+      const pos_pct = Math.round(((price - month_low) / span) * 1000) / 10;
+      let alert, side, verdict, reason;
+      if (price <= buy_to) {
+        alert = "买入提醒";
+        side = "买入";
+        verdict = "靠近近月低位";
+        reason = `现价 ${price.toFixed(3)} 落在买入带 ${buy_from.toFixed(3)}～${buy_to.toFixed(3)}（近${window.length}日低 ${month_low.toFixed(3)}）。可考虑低吸/正T。`;
+      } else if (price >= sell_from) {
+        alert = "卖出提醒";
+        side = "卖出";
+        verdict = "靠近近月高位";
+        reason = `现价 ${price.toFixed(3)} 落在卖出带 ${sell_from.toFixed(3)}～${sell_to.toFixed(3)}（近${window.length}日高 ${month_high.toFixed(3)}）。可考虑高抛/倒T。`;
+      } else {
+        alert = "观望";
+        side = "观望";
+        verdict = "位于区间中部";
+        reason = `现价 ${price.toFixed(3)} 在中间地带（位置约 ${pos_pct}%）。等回落到 ${buy_to.toFixed(3)} 以下再偏买，或涨到 ${sell_from.toFixed(3)} 以上再偏卖。`;
+      }
+      const closes = window.map((k) => k.close);
       let trend_20_pct = null;
       if (closes.length >= 2 && closes[0]) {
         trend_20_pct = Math.round(((closes[closes.length - 1] - closes[0]) / closes[0]) * 10000) / 100;
       }
-      let target, target_hi;
-      if (code === "510300") {
-        target = Math.max(0.3, Math.min(0.8, Math.round((med20 || 1.2) * 45) / 100));
-        target_hi = Math.max(target, Math.min(1.0, Math.round((med20 || 1.2) * 65) / 100));
-      } else {
-        target = Math.max(0.8, Math.min(2.0, Math.round((med20 || 4) * 35) / 100));
-        target_hi = Math.max(target, Math.min(3.0, Math.round((med20 || 4) * 50) / 100));
-      }
-      let side = "观望";
-      let open_bucket = "未知";
-      if (open_pct != null) {
-        if (open_pct > 0.5) {
-          side = code === "510300" ? "正T" : "倒T";
-          open_bucket = "高开";
-        } else if (open_pct < -0.5) {
-          side = "倒T";
-          open_bucket = "低开";
-        } else {
-          side = "正T或倒T";
-          open_bucket = "常态";
-        }
-      }
-      const today_amp = today.amplitude;
-      const extreme = today_amp != null && today_amp >= (code === "510300" ? 5 : 10);
-      let verdict = "可以做T";
-      let can_t = true;
-      let reason = "";
-      if (extreme) {
-        verdict = "谨慎";
-        can_t = code !== "513310";
-        reason = `今日振幅已达 ${today_amp.toFixed(2)}%，波动过大，少做或半仓`;
-      } else if (open_bucket === "高开" && code === "513310") {
-        reason = `高开 ${open_pct}%：芯片常见冲高回落，优先倒T，目标约 ${target}%～${target_hi}%`;
-      } else if (open_bucket === "高开") {
-        reason = `高开 ${open_pct}%：300优先正T（逢低买），目标约 ${target}%～${target_hi}%`;
-      } else if (open_bucket === "低开") {
-        reason = `低开 ${open_pct}%：优先倒T，不抄第一刀，目标约 ${target}%～${target_hi}%`;
-      } else {
-        reason = `开盘常态(${open_pct != null ? open_pct + "%" : "—"})，近20日中位振幅 ${med20}%：可正/倒T，目标约 ${target}%～${target_hi}%`;
-      }
-      const enough = amps20.filter((a) => a >= target).length;
       return {
         code,
         name: meta.name,
         t0: !!meta.t0,
         role: code === "510300" ? "主做" : "辅做",
+        alert,
         verdict,
-        can_t,
         side,
-        open_bucket,
-        open_pct,
-        target_pct: target,
-        target_pct_hi: target_hi,
         reason,
+        price: Math.round(price * 1000) / 1000,
+        open_pct,
+        buy_from,
+        buy_to,
+        sell_from,
+        sell_to,
+        month_low: Math.round(month_low * 1000) / 1000,
+        month_high: Math.round(month_high * 1000) / 1000,
+        last10_low: Math.round(last10_low * 1000) / 1000,
+        last10_high: Math.round(last10_high * 1000) / 1000,
+        pos_pct,
         today: {
           date: today.date,
           open: today.open,
           close: today.close,
           high: today.high,
           low: today.low,
-          amplitude: today_amp,
+          amplitude: today.amplitude,
           change_pct: today.change_pct,
         },
-        stats: {
-          days: klines.length,
-          amp_median_20: med20,
-          trend_20_pct,
-          enough_t_rate_20: amps20.length ? Math.round((enough / amps20.length) * 1000) / 10 : null,
-        },
+        stats: { days: window.length, trend_20_pct, span: Math.round(span * 1000) / 1000 },
       };
     }
 
@@ -1112,7 +1087,7 @@
       const url =
         `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(eastmoneySecid(code))}` +
         `&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61` +
-        `&klt=101&fqt=1&end=20500101&lmt=${limit || 90}`;
+        `&klt=101&fqt=1&end=20500101&lmt=${limit || 25}`;
       try {
         const res = await fetch(url, { cache: "no-store" });
         if (res.ok) return parseEmKlines(await res.json());
@@ -1125,22 +1100,48 @@
       }
     }
 
+    function withLivePrice(item) {
+      if (!item || !item.code) return item;
+      const q = quoteStocks[item.code];
+      if (!q || q.price == null || !(item.month_low != null && item.month_high != null)) return item;
+      const price = Number(q.price);
+      const span = item.month_high - item.month_low || 0.01;
+      const pos_pct = Math.round(((price - item.month_low) / span) * 1000) / 10;
+      let alert, side, verdict, reason;
+      if (price <= item.buy_to) {
+        alert = "买入提醒";
+        side = "买入";
+        verdict = "靠近近月低位";
+        reason = `现价 ${price.toFixed(3)} 落在买入带 ${item.buy_from}～${item.buy_to}（近月低 ${item.month_low}）。可考虑低吸/正T。`;
+      } else if (price >= item.sell_from) {
+        alert = "卖出提醒";
+        side = "卖出";
+        verdict = "靠近近月高位";
+        reason = `现价 ${price.toFixed(3)} 落在卖出带 ${item.sell_from}～${item.sell_to}（近月高 ${item.month_high}）。可考虑高抛/倒T。`;
+      } else {
+        alert = "观望";
+        side = "观望";
+        verdict = "位于区间中部";
+        reason = `现价 ${price.toFixed(3)} 在中间地带（位置约 ${pos_pct}%）。等回落到 ${item.buy_to} 以下再偏买，或涨到 ${item.sell_from} 以上再偏卖。`;
+      }
+      return { ...item, price, pos_pct, alert, side, verdict, reason };
+    }
+
     async function buildKAdviceLive() {
       const items = [];
       for (const code of ETF_CODES) {
-        const klines = await fetchEmDailyKlines(code, 90);
-        items.push(analyzeKlinesLocal(code, klines));
+        const klines = await fetchEmDailyKlines(code, 25);
+        const live = quoteStocks[code] && quoteStocks[code].price;
+        items.push(analyzeKlinesLocal(code, klines, live));
       }
       const primary = items.find((x) => x.code === "510300");
       let summary = "暂无结论";
-      if (primary) {
-        summary = primary.can_t
-          ? `主做510300：${primary.verdict}，建议${primary.side}，目标约${primary.target_pct}%`
-          : `主做510300：${primary.verdict} — ${primary.reason || ""}`;
+      if (primary && primary.alert) {
+        summary = `主做510300：${primary.alert}（现价 ${primary.price}，买 ${primary.buy_from}～${primary.buy_to} / 卖 ${primary.sell_from}～${primary.sell_to}）`;
       }
       return {
         updated_at: formatLocalTime(),
-        note: "浏览器直连东财日K统计；仅供个人笔记，不构成投资建议。",
+        note: "浏览器直连东财近约22日真实日K划买卖带；仅供个人笔记，不构成投资建议。",
         summary,
         items,
       };
@@ -1152,31 +1153,38 @@
       const noteEl = document.getElementById("etf-k-note");
       if (!grid) return;
       if (!etfKAdvice || !(etfKAdvice.items || []).length) {
-        sumEl.textContent = etfKLoading ? "正在根据近90日K分析…" : "日K结论暂不可用";
+        sumEl.textContent = etfKLoading ? "正在拉取近约22个交易日真实日K…" : "日K结论暂不可用";
         grid.innerHTML = "";
         noteEl.textContent = "";
         return;
       }
-      sumEl.textContent = etfKAdvice.summary || "";
+      const items = (etfKAdvice.items || []).map(withLivePrice);
+      const primary = items.find((x) => x.code === "510300");
+      sumEl.textContent = primary && primary.alert
+        ? `主做510300：${primary.alert}（现价 ${primary.price}，买 ${primary.buy_from}～${primary.buy_to} / 卖 ${primary.sell_from}～${primary.sell_to}）`
+        : (etfKAdvice.summary || "");
       noteEl.textContent =
         (etfKAdvice.note || "") + (etfKAdvice.updated_at ? ` 更新于 ${etfKAdvice.updated_at}` : "");
-      grid.innerHTML = (etfKAdvice.items || []).map((it) => {
-        const cls = it.can_t && it.verdict === "可以做T" ? "can" : it.verdict === "谨慎" ? "care" : "no";
+      grid.innerHTML = items.map((it) => {
+        const cls = it.alert === "买入提醒" ? "can" : it.alert === "卖出提醒" ? "no" : it.alert === "观望" ? "care" : "no";
         const st = it.stats || {};
-        const td = it.today || {};
         return `<div class="k-card ${cls}">
           <div class="k-head">
             <span class="k-code">${it.code} · ${it.role || ""} · ${it.t0 ? "真T+0" : "T+1底仓T"}</span>
-            <span class="k-verdict">${it.verdict || "—"}</span>
+            <span class="k-verdict">${it.alert || "—"}</span>
           </div>
-          <div class="k-side">建议 ${it.side || "观望"} · 目标 ${it.target_pct != null ? it.target_pct + "%" : "—"}${it.target_pct_hi != null ? "～" + it.target_pct_hi + "%" : ""}</div>
+          <div class="k-side">${it.alert || "—"} · 现价 ${it.price != null ? Number(it.price).toFixed(3) : "—"}</div>
           <p class="k-reason">${it.reason || ""}</p>
+          <div class="k-bands">
+            <div><span class="buy">买入带 ${it.buy_from != null ? it.buy_from + "～" + it.buy_to : "—"}</span></div>
+            <div><span class="sell">卖出带 ${it.sell_from != null ? it.sell_from + "～" + it.sell_to : "—"}</span></div>
+          </div>
           <div class="k-stats">
-            <span>开盘 ${it.open_pct != null ? fmtPct(it.open_pct) : "—"}（${it.open_bucket || "—"}）</span>
-            <span>今日振幅 ${td.amplitude != null ? td.amplitude + "%" : "—"}</span>
-            <span>近20日中位振幅 ${st.amp_median_20 != null ? st.amp_median_20 + "%" : "—"}</span>
-            <span>近20日趋势 ${st.trend_20_pct != null ? fmtPct(st.trend_20_pct) : "—"}</span>
-            <span>够T日占比 ${st.enough_t_rate_20 != null ? st.enough_t_rate_20 + "%" : "—"}</span>
+            <span>近月低 ${it.month_low != null ? it.month_low : "—"}</span>
+            <span>近月高 ${it.month_high != null ? it.month_high : "—"}</span>
+            <span>近10日 ${it.last10_low != null ? it.last10_low + "～" + it.last10_high : "—"}</span>
+            <span>位置 ${it.pos_pct != null ? it.pos_pct + "%" : "—"}</span>
+            <span>样本 ${st.days != null ? st.days + "日" : "—"}</span>
           </div>
         </div>`;
       }).join("");
@@ -1208,92 +1216,34 @@
       }
     }
 
-    const ETF_SCHED = [
-      { start: 9 * 60 + 15, end: 9 * 60 + 30, label: "9:15～9:30", status: "wait", action: "只观察开盘%，定正T/倒T/不做，不下单" },
-      { start: 9 * 60 + 30, end: 9 * 60 + 45, label: "9:30～9:45", status: "stop", action: "前15分钟噪音大，默认不做T" },
-      { start: 9 * 60 + 45, end: 10 * 60, label: "9:45～10:00", status: "wait", action: "常态日可轻仓试半仓；跳空日仍观望" },
-      { start: 10 * 60, end: 10 * 60 + 30, label: "10:00～10:30", status: "go", action: "主战场：触发预设买卖点就做，目标0.3%～0.8%" },
-      { start: 10 * 60 + 30, end: 11 * 60 + 30, label: "10:30～11:30", status: "wait", action: "补做上午未完成的一笔；已做成则停" },
-      { start: 11 * 60 + 30, end: 13 * 60, label: "11:30～13:00", status: "stop", action: "休市，不算账不加计划" },
-      { start: 13 * 60, end: 13 * 60 + 30, label: "13:00～13:30", status: "wait", action: "午后先看20～30分钟，默认暂缓" },
-      { start: 13 * 60 + 30, end: 14 * 60 + 30, label: "13:30～14:30", status: "go", action: "次战场：上午没做成或明显回撤/冲高可做第2笔" },
-      { start: 14 * 60 + 30, end: 14 * 60 + 50, label: "14:30～14:50", status: "wait", action: "只补齐到计划仓位，不开新方向" },
-      { start: 14 * 60 + 50, end: 15 * 60, label: "14:50～15:00", status: "stop", action: "停止新开T，避免尾盘抽砸" },
-    ];
-
-    function minutesNow(d) {
-      const now = d || new Date();
-      return now.getHours() * 60 + now.getMinutes();
-    }
-
-    function currentSchedSlot(d) {
-      const now = d || new Date();
-      const day = now.getDay();
-      if (day === 0 || day === 6) return { off: true, label: "周末", status: "stop", action: "休市" };
-      const m = minutesNow(now);
-      if (m < 9 * 60 + 15 || m >= 15 * 60) {
-        return { off: true, label: "非交易时段", status: "stop", action: m < 9 * 60 + 15 ? "未开盘，先定今晚计划" : "已收盘，去记台账复盘" };
-      }
-      for (const slot of ETF_SCHED) {
-        if (m >= slot.start && m < slot.end) return { ...slot, off: false };
-      }
-      return { off: true, label: "—", status: "stop", action: "非交易时段" };
-    }
-
-    function openSideAdvice(openPct) {
-      if (openPct == null || Number.isNaN(Number(openPct))) {
-        return { side: "观望", text: "尚无开盘%，先等开盘再定方向", mode: "wait" };
-      }
-      const v = Number(openPct);
-      if (v > 0.5) return { side: "正T", text: `高开 ${fmtPct(v)}：只做正T（逢低买、冲高卖旧仓），不要倒T`, mode: "go" };
-      if (v < -0.5) return { side: "倒T", text: `低开 ${fmtPct(v)}：偏弱则只做倒T（逢高卖、低接），不急抄死底`, mode: "go" };
-      return { side: "正T或倒T", text: `开盘常态 ${fmtPct(v)}（±0.5%内）：可按分时做正/倒T，目标0.3%～0.8%`, mode: "go" };
-    }
-
     function buildEtfTip() {
-      const slot = currentSchedSlot();
-      const q300 = quoteStocks["510300"] || {};
-      const k300 = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === "510300")) || null;
-      const openPct = k300 && k300.open_pct != null ? k300.open_pct : q300.open_pct;
-      const advice = openSideAdvice(openPct);
-      const kSide = k300 && k300.side ? k300.side : advice.side;
-      const kCan = k300 ? !!k300.can_t : true;
-      const status = slot.off ? "stop" : slot.status;
+      const raw = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === "510300")) || null;
+      const k300 = raw ? withLivePrice(raw) : null;
       let tone = "now-wait";
-      let headline = "";
-      let detail = "";
-
-      if (slot.off || status === "stop") {
-        tone = "now-stop";
-        headline = `现在：不做新T · ${slot.label}`;
-        detail = `${slot.action}。日K：${k300 ? k300.verdict + "，" + kSide : advice.text}`;
-      } else if (!kCan) {
-        tone = "now-stop";
-        headline = `现在：日K提示少做 · ${slot.label}`;
-        detail = `${k300 && k300.reason ? k300.reason : "日K波动过大或空间不足"}。时段虽可做，但优先听日K。`;
-      } else if (status === "go") {
-        tone = "now-go";
-        headline = `现在：可以做T · ${slot.label} · 建议 ${kSide}`;
-        detail = `${slot.action}。日K：${k300 ? k300.reason : advice.text}`;
-      } else {
-        tone = "now-wait";
-        headline = `现在：观望/轻仓 · ${slot.label} · 方向倾向 ${kSide}`;
-        detail = `${slot.action}。日K：${k300 ? k300.reason : advice.text}`;
+      let headline = "正在计算近月高低买卖带…";
+      let detail = "拉取真实日K后，现价靠近低位会提示买入，靠近高位会提示卖出。";
+      const chips = [];
+      if (k300 && k300.alert) {
+        if (k300.alert === "买入提醒") {
+          tone = "now-go";
+          headline = `买入提醒 · 现价 ${Number(k300.price).toFixed(3)}`;
+        } else if (k300.alert === "卖出提醒") {
+          tone = "now-stop";
+          headline = `卖出提醒 · 现价 ${Number(k300.price).toFixed(3)}`;
+        } else {
+          tone = "now-wait";
+          headline = `观望 · 现价 ${Number(k300.price).toFixed(3)}（区间中部）`;
+        }
+        detail = k300.reason || "";
+        chips.push(
+          { text: k300.alert, em: true },
+          { text: `买入带 ${k300.buy_from}～${k300.buy_to}` },
+          { text: `卖出带 ${k300.sell_from}～${k300.sell_to}` },
+          { text: `近月 ${k300.month_low}～${k300.month_high}` },
+          { text: `位置 ${k300.pos_pct != null ? k300.pos_pct + "%" : "—"}` },
+        );
       }
-
-      const targetTxt = k300 && k300.target_pct != null
-        ? `目标 ${k300.target_pct}%${k300.target_pct_hi != null ? "～" + k300.target_pct_hi + "%" : ""}`
-        : "目标价差 0.3%～0.8%";
-      const chips = [
-        { text: `时段 ${slot.label}`, em: true },
-        { text: `日K ${k300 ? k300.verdict : "待算"}`, em: kCan && status === "go" },
-        { text: `方向 ${kSide}`, em: status === "go" && kCan },
-        { text: `510300开盘 ${openPct != null ? fmtPct(openPct) : "—"} · ${openBucket(openPct)}` },
-        { text: targetTxt },
-        { text: !kCan ? "日K少做" : status === "go" ? "主/次战场" : status === "stop" ? "禁止新开" : "等待确认" },
-      ];
-
-      return { tone, headline, detail, chips, slot, advice: { ...advice, side: kSide }, status };
+      return { tone, headline, detail, chips };
     }
 
     function renderEtfTip() {
@@ -1306,24 +1256,6 @@
       document.getElementById("etf-tip-chips").innerHTML = tip.chips
         .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
         .join("");
-
-      const m = minutesNow();
-      const day = new Date().getDay();
-      const weekend = day === 0 || day === 6;
-      const tbody = document.querySelector("#etf-sched-table tbody");
-      tbody.innerHTML = ETF_SCHED.map((s) => {
-        const active = !weekend && m >= s.start && m < s.end;
-        const tag =
-          s.status === "go" ? '<span class="tag-go">主做</span>'
-          : s.status === "stop" ? '<span class="tag-stop">停</span>'
-          : '<span class="tag-wait">看</span>';
-        return `<tr class="${active ? "active" : ""}">
-          <td>${s.label}${active ? " ← 当前" : ""}</td>
-          <td>${tag}</td>
-          <td>${s.action}</td>
-        </tr>`;
-      }).join("");
-
     }
 
     function renderEtfQuotes() {
@@ -1352,6 +1284,7 @@
       document.getElementById("etf-quote-time").textContent = when
         ? `ETF行情 ${when} · ${sess}（延迟供参考，不构成投资建议）`
         : `ETF行情 · ${sess}`;
+      renderEtfKAdvice();
       renderEtfTip();
     }
 
