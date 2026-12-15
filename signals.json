@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-15 13:45:24",
+  "updated_at": "2026-12-15 17:32:59",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
     "signal_count": 10,
     "t1_sample": 8,
-    "t1_win_rate": 12.5,
+    "t1_win_rate": 25.0,
     "avg_max_up": 4.14,
-    "avg_max_down": -4.69,
+    "avg_max_down": -4.72,
     "live_count": 2
   },
   "signals": [
@@ -51,9 +51,9 @@
       "baseline_source": "5分钟 2026-12-15 09:35 开",
       "metrics": {
         "max_up_pct": 3.03,
-        "max_down_pct": -6.65,
-        "day_close_pct": -5.71,
-        "live_pct": -5.62,
+        "max_down_pct": -6.9,
+        "day_close_pct": -6.26,
+        "live_pct": -6.26,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -80,8 +80,8 @@
         "day_close_pct": 2.66,
         "live_pct": null,
         "t1_open_pct": 7.77,
-        "t1_close_pct": 6.95,
-        "t3_close_pct": 6.95
+        "t1_close_pct": 12.88,
+        "t3_close_pct": 12.88
       },
       "path_label": "冲高回落",
       "status": "已观察"
@@ -130,8 +130,8 @@
         "day_close_pct": -7.7,
         "live_pct": null,
         "t1_open_pct": -7.74,
-        "t1_close_pct": -13.01,
-        "t3_close_pct": -13.01
+        "t1_close_pct": -13.52,
+        "t3_close_pct": -13.52
       },
       "path_label": "跟亏",
       "status": "已观察"
@@ -155,8 +155,8 @@
         "day_close_pct": 5.45,
         "live_pct": null,
         "t1_open_pct": 7.37,
-        "t1_close_pct": -3.37,
-        "t3_close_pct": -3.37
+        "t1_close_pct": 7.05,
+        "t3_close_pct": 7.05
       },
       "path_label": "震荡可T",
       "status": "已观察"
@@ -206,7 +206,7 @@
         "live_pct": null,
         "t1_open_pct": 1.56,
         "t1_close_pct": -6.27,
-        "t3_close_pct": -11.66
+        "t3_close_pct": -12.18
       },
       "path_label": "冲高回落",
       "status": "已观察"
@@ -256,7 +256,7 @@
         "live_pct": null,
         "t1_open_pct": -6.87,
         "t1_close_pct": -1.79,
-        "t3_close_pct": -10.0
+        "t3_close_pct": -0.3
       },
       "path_label": "跟亏",
       "status": "已观察"
