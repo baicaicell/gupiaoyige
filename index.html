@@ -1127,6 +1127,12 @@
       return { ...item, price, pos_pct, alert, side, verdict, reason };
     }
 
+    function adviceLooksValid(data) {
+      const items = (data && data.items) || [];
+      if (!items.length) return false;
+      return items.some((it) => it && it.month_low != null && it.buy_from != null && it.alert && it.alert !== "无数据");
+    }
+
     async function buildKAdviceLive() {
       const items = [];
       for (const code of ETF_CODES) {
@@ -1134,6 +1140,7 @@
         const live = quoteStocks[code] && quoteStocks[code].price;
         items.push(analyzeKlinesLocal(code, klines, live));
       }
+      if (!adviceLooksValid({ items })) return null;
       const primary = items.find((x) => x.code === "510300");
       let summary = "暂无结论";
       if (primary && primary.alert) {
@@ -1145,6 +1152,15 @@
         summary,
         items,
       };
+    }
+
+    async function loadKAdviceFromFile() {
+      const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!adviceLooksValid(data)) return null;
+      data.note = (data.note || "") + "（线上静态快照；现价仍用实时行情重算提醒）";
+      return data;
     }
 
     function renderEtfKAdvice() {
@@ -1199,7 +1215,7 @@
           const res = await fetch("/api/etf-k-advice?t=" + Date.now(), { cache: "no-store" });
           if (res.ok) {
             const data = await res.json();
-            if (!data.error && (data.items || []).length) {
+            if (!data.error && adviceLooksValid(data)) {
               etfKAdvice = data;
               renderEtfKAdvice();
               renderEtfTip();
@@ -1207,32 +1223,54 @@
             }
           }
         } catch (_) { /* static */ }
-        etfKAdvice = await buildKAdviceLive();
-        renderEtfKAdvice();
-        renderEtfTip();
+        // GitHub Pages 无 /api，且浏览器直连东财日K常被 CORS/超时拦住；先用静态快照立刻出数
+        try {
+          const fileData = await loadKAdviceFromFile();
+          if (fileData) {
+            etfKAdvice = fileData;
+            renderEtfKAdvice();
+            renderEtfTip();
+          }
+        } catch (_) { /* ignore */ }
+        try {
+          const live = await buildKAdviceLive();
+          if (live) {
+            etfKAdvice = live;
+            renderEtfKAdvice();
+            renderEtfTip();
+            return;
+          }
+        } catch (_) { /* keep file snapshot if any */ }
+        if (!adviceLooksValid(etfKAdvice)) {
+          etfKAdvice = null;
+          renderEtfKAdvice();
+          renderEtfTip();
+        }
       } finally {
         etfKLoading = false;
         renderEtfKAdvice();
+        renderEtfTip();
       }
     }
 
     function buildEtfTip() {
       const raw = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === "510300")) || null;
-      const k300 = raw ? withLivePrice(raw) : null;
+      const k300 = raw && raw.month_low != null ? withLivePrice(raw) : null;
       let tone = "now-wait";
-      let headline = "正在计算近月高低买卖带…";
+      let headline = etfKLoading ? "正在计算近月高低买卖带…" : "日K暂不可用，请稍后刷新";
       let detail = "拉取真实日K后，现价靠近低位会提示买入，靠近高位会提示卖出。";
       const chips = [];
-      if (k300 && k300.alert) {
+      if (k300 && k300.alert && k300.alert !== "无数据" && Number.isFinite(Number(k300.price))) {
+        const px = Number(k300.price).toFixed(3);
         if (k300.alert === "买入提醒") {
           tone = "now-go";
-          headline = `买入提醒 · 现价 ${Number(k300.price).toFixed(3)}`;
+          headline = `买入提醒 · 现价 ${px}`;
         } else if (k300.alert === "卖出提醒") {
           tone = "now-stop";
-          headline = `卖出提醒 · 现价 ${Number(k300.price).toFixed(3)}`;
+          headline = `卖出提醒 · 现价 ${px}`;
         } else {
           tone = "now-wait";
-          headline = `观望 · 现价 ${Number(k300.price).toFixed(3)}（区间中部）`;
+          headline = `观望 · 现价 ${px}（区间中部）`;
         }
         detail = k300.reason || "";
         chips.push(

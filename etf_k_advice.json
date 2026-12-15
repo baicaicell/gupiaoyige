@@ -1,0 +1,82 @@
+{
+  "updated_at": "2026-12-15 09:31:36",
+  "note": "基于近约22个交易日真实日K高低划买卖带；现价靠近低位→买入提醒，靠近高位→卖出提醒。仅供个人笔记，不构成投资建议。",
+  "summary": "主做510300：观望（现价 4.07，买 3.952～4.02 / 卖 4.127～4.195）",
+  "items": [
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "t0": false,
+      "role": "主做",
+      "alert": "观望",
+      "verdict": "位于区间中部",
+      "side": "观望",
+      "reason": "现价 4.070 在中间地带（位置约 48.6%）。等回落到 4.020 以下再偏买，或涨到 4.127 以上再偏卖。",
+      "price": 4.07,
+      "open_pct": 0.07,
+      "buy_from": 3.952,
+      "buy_to": 4.02,
+      "sell_from": 4.127,
+      "sell_to": 4.195,
+      "soft_buy_to": 4.02,
+      "soft_sell_from": 4.156,
+      "month_low": 3.952,
+      "month_high": 4.195,
+      "last10_low": 4.025,
+      "last10_high": 4.175,
+      "pos_pct": 48.6,
+      "today": {
+        "date": "2026-12-14",
+        "open": 4.07,
+        "close": 4.07,
+        "high": 4.1,
+        "low": 4.057,
+        "amplitude": 1.06,
+        "change_pct": 0.07
+      },
+      "stats": {
+        "days": 22,
+        "trend_20_pct": -0.32,
+        "span": 0.243
+      }
+    },
+    {
+      "code": "513310",
+      "name": "中韩半导体ETF华泰柏瑞",
+      "t0": true,
+      "role": "辅做",
+      "alert": "观望",
+      "verdict": "位于区间中部",
+      "side": "观望",
+      "reason": "现价 3.663 在中间地带（位置约 54.5%）。等回落到 3.416 以下再偏买，或涨到 3.826 以上再偏卖。",
+      "price": 3.663,
+      "open_pct": 2.71,
+      "buy_from": 3.154,
+      "buy_to": 3.416,
+      "sell_from": 3.826,
+      "sell_to": 4.088,
+      "soft_buy_to": 3.416,
+      "soft_sell_from": 4.013,
+      "month_low": 3.154,
+      "month_high": 4.088,
+      "last10_low": 3.627,
+      "last10_high": 4.088,
+      "pos_pct": 54.5,
+      "today": {
+        "date": "2026-12-14",
+        "open": 3.748,
+        "close": 3.663,
+        "high": 3.756,
+        "low": 3.63,
+        "amplitude": 3.45,
+        "change_pct": 0.38
+      },
+      "stats": {
+        "days": 22,
+        "trend_20_pct": 0.36,
+        "span": 0.934
+      }
+    }
+  ],
+  "errors": null
+}
