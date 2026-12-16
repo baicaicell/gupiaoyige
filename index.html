@@ -332,6 +332,15 @@
     .wk-day ul { margin: 2px 0 0; padding-left: 18px; }
     .wk-day .hist, .wk-day .muted { color: var(--muted); font-size: 12px; }
     .wk-day a { color: inherit; }
+    .id-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+    .id-tabs button {
+      font-size: 12px; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+      border: 1px solid var(--ink); background: #fff; color: var(--ink);
+    }
+    .id-tabs button.on { background: var(--ink); color: #fff; }
+    .id-chart { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px 4px 2px; }
+    .id-chart svg { width: 100%; height: auto; display: block; }
+    .id-ampm { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
   </style>
 </head>
 <body>
@@ -436,6 +445,24 @@
         <h3 class="wk-h">最近 5 个交易日复盘（真实数据）</h3>
         <div class="wk-scroll"><table class="wk-table" id="wk-review"></table></div>
         <p class="hint" id="wk-stats" style="margin-top:8px"></p>
+      </section>
+
+      <section class="etf-panel" id="etf-intraday">
+        <h2>日内走势 · 半小时规律和今天的实际走势</h2>
+        <p class="hint">这里不预测某一天上午、下午是涨是跌。图里只有两样东西：历史上真实发生过的半小时涨跌（附天数，并看前后两段是否一致），以及今天的实际走势。历史规律对每一天都一样，所以不按天重复列出。</p>
+        <div class="id-tabs" id="id-tabs">
+          <button type="button" data-code="510300" class="on">510300 沪深300</button>
+          <button type="button" data-code="513310">513310 中韩半导体</button>
+        </div>
+        <h3 class="wk-h">今天的走势 vs 历史正常范围</h3>
+        <div class="id-chart" id="id-today"></div>
+        <p class="hint" id="id-today-note" style="margin-top:6px"></p>
+        <h3 class="wk-h">历史上每个半小时的涨跌</h3>
+        <div class="id-chart" id="id-bars"></div>
+        <p class="hint" id="id-bars-note" style="margin-top:6px"></p>
+        <h3 class="wk-h">上午和下午</h3>
+        <ul class="id-ampm" id="id-ampm"></ul>
+        <p class="hint" id="id-src" style="margin-top:8px"></p>
       </section>
 
       <details class="etf-panel t-notes" id="etf-t-notes">
@@ -2242,6 +2269,246 @@
         `近 ${A["510300"].n} 个交易日 510300 命中 ${pct(A["510300"].hitRate)}，513310 命中 ${pct(A["513310"].hitRate)}，大约每 5 天有 1 天会超出。日K来源：${src || "—"}。`;
     }
 
+    // ===== 日内走势：半小时规律（历史统计）+ 今天的实际走势（新浪分钟K） =====
+    const ID_END = ["10:00", "10:30", "11:00", "11:30", "13:30", "14:00", "14:30", "15:00"];
+    const ID_START = ["9:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
+    const ID_MIN = [30, 60, 90, 120, 150, 180, 210, 240]; // 距开盘的交易分钟数
+    const idCtx = { code: "510300", data: {}, at: {}, loading: {} };
+
+    function idLoadSina(code, scale) {
+      return new Promise((resolve) => {
+        const v = `id_${code}_${scale}_${Date.now()}`;
+        const s = document.createElement("script");
+        let timer = null;
+        const done = () => {
+          clearTimeout(timer);
+          s.remove();
+          const rows = Array.isArray(window[v]) ? window[v] : [];
+          window[v] = undefined;
+          resolve(rows);
+        };
+        timer = setTimeout(done, 15000);
+        s.onload = done;
+        s.onerror = done;
+        s.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20${v}=/CN_MarketData.getKLineData?symbol=${qqSymbol(code)}&scale=${scale}&ma=no&datalen=1023`;
+        document.head.appendChild(s);
+      });
+    }
+
+    function idGroup(rows) {
+      const g = {};
+      for (const r of rows) {
+        const d = String(r.day || "").slice(0, 10);
+        if (!d) continue;
+        (g[d] || (g[d] = [])).push({ t: String(r.day).slice(11, 16), o: +r.open, c: +r.close });
+      }
+      return Object.keys(g).sort().map((d) => ({ date: d, bars: g[d] }));
+    }
+
+    async function idRefresh(code, force) {
+      const ttl = tradingNow() ? 10 * 60 * 1000 : 60 * 60 * 1000;
+      if (idCtx.loading[code] || (!force && Date.now() - (idCtx.at[code] || 0) < ttl)) return;
+      idCtx.loading[code] = true;
+      try {
+        const [r30, r60] = await Promise.all([idLoadSina(code, 30), idLoadSina(code, 60)]);
+        if (r30.length && r60.length) {
+          idCtx.data[code] = { m30: idGroup(r30), m60: idGroup(r60) };
+          idCtx.at[code] = Date.now();
+        }
+      } finally {
+        idCtx.loading[code] = false;
+        idRender();
+      }
+    }
+
+    function idStats(code, now) {
+      const D = idCtx.data[code];
+      if (!D) return null;
+      const today = ymd(now);
+      const d30 = D.m30.filter((x) => x.bars.length === 8 && x.date < today);
+      const d60 = D.m60.filter((x) => x.bars.length === 4 && x.date < today);
+      if (d30.length < 20 || d60.length < 20) return null;
+      const mean = (a) => a.reduce((s, y) => s + y, 0) / a.length;
+      const n = d30.length;
+      const h = Math.floor(n / 2);
+      const seg = ID_END.map((_, k) => {
+        const v = d30.map((x) => (k === 0 ? x.bars[0].c / x.bars[0].o : x.bars[k].c / x.bars[k - 1].c) - 1);
+        const cum = d30.map((x) => x.bars[k].c / x.bars[0].o - 1).sort((a, b) => a - b);
+        const m1 = mean(v.slice(0, h));
+        const m2 = mean(v.slice(h));
+        return { mean: mean(v), up: v.filter((y) => y > 0).length / n, stable: (m1 > 0) === (m2 > 0),
+          p10: cum[Math.floor(n * 0.1)], p50: cum[Math.floor(n * 0.5)], p90: cum[Math.floor(n * 0.9)] };
+      });
+      // 上午 = 开盘到 11:30，下午 = 11:30 到收盘（60 分钟K）
+      const pairs = d60.map((x) => ({ am: x.bars[1].c / x.bars[0].o - 1, pm: x.bars[3].c / x.bars[1].c - 1 }));
+      const rate = (arr) => (arr.length ? arr.filter((p) => p.pm > 0).length / arr.length : null);
+      const upA = pairs.filter((p) => p.am > 0);
+      const dnA = pairs.filter((p) => p.am < 0);
+      const valid = pairs.filter((p) => p.am !== 0 && p.pm !== 0);
+      const hv = Math.floor(valid.length / 2);
+      const acc = (arr, f) => (arr.length ? arr.filter((p) => f(p) === (p.pm > 0)).length / arr.length : null);
+      const rules = [
+        { name: "下午跟上午同方向", f: (p) => p.am > 0 },
+        { name: "下午和上午反方向", f: (p) => p.am < 0 },
+        { name: "下午总是涨", f: () => true },
+        { name: "下午总是跌", f: () => false },
+      ].map((r) => ({ ...r, all: acc(valid, r.f), h1: acc(valid.slice(0, hv), r.f), h2: acc(valid.slice(hv), r.f) }));
+      rules.sort((a, b) => b.all - a.all);
+      return {
+        n30: n, from30: d30[0].date, to30: d30[n - 1].date, seg,
+        n60: pairs.length, from60: d60[0].date, to60: d60[d60.length - 1].date, nValid: valid.length,
+        amUp: pairs.filter((p) => p.am > 0).length / pairs.length, pmUp: rate(pairs),
+        pmAfterUp: rate(upA), nUp: upA.length, pmAfterDown: rate(dnA), nDown: dnA.length, best: rules[0],
+      };
+    }
+
+    function idTradingMin(now) {
+      const t = now.getHours() * 60 + now.getMinutes();
+      if (t < 570) return 0;
+      if (t < 690) return t - 570;
+      if (t < 780) return 120;
+      return Math.min(240, 120 + t - 780);
+    }
+
+    /** 今天的实际走势：已走完的 30 分钟K + 现价 */
+    function idTodayPath(code, now) {
+      const D = idCtx.data[code];
+      const today = ymd(now);
+      const q = quoteStocks[code] || {};
+      const bars = D ? ((D.m30.find((x) => x.date === today) || {}).bars || []) : [];
+      const open = bars.length ? bars[0].o : Number(q.open);
+      if (!(open > 0) || !isWeekdayOf(now) || hmOf(now) < "09:30") return null;
+      const hm = hmOf(now);
+      const k0 = bars.length ? ID_END.indexOf(bars[0].t) : 0;
+      const pts = [{ min: k0 > 0 ? ID_MIN[k0] - 30 : 0, v: 0 }]; // 开盘停牌的日子，从复牌那根K线画起
+      for (const b of bars) {
+        const k = ID_END.indexOf(b.t); // 按K线时间对位，中间缺K线（停牌）也不会错位
+        if (k >= 0 && b.t <= hm) pts.push({ min: ID_MIN[k], v: b.c / open - 1 });
+      }
+      const price = Number(q.price);
+      const liveMin = idTradingMin(now);
+      if (price > 0 && tradingNow(now) && liveMin > pts[pts.length - 1].min) pts.push({ min: liveMin, v: price / open - 1, live: true });
+      const noon = bars.find((b) => b.t === "11:30");
+      return { open, pts, am: noon && hm >= "11:30" ? noon.c / open - 1 : null };
+    }
+
+    const idPct = (v, d = 2) => (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+
+    function idSvgToday(st, path) {
+      const W = 640, H = 230, L = 52, R = 14, T = 12, B = 26;
+      const xOf = (min) => L + (min / 240) * (W - L - R);
+      let max = 0.003;
+      for (const s of st.seg) max = Math.max(max, Math.abs(s.p10), Math.abs(s.p90));
+      if (path) for (const p of path.pts) max = Math.max(max, Math.abs(p.v));
+      max *= 1.15;
+      const yOf = (v) => T + ((max - v) / (2 * max)) * (H - T - B);
+      const upper = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p90])];
+      const lower = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p10])];
+      const band = [...upper, ...lower.reverse()].map(([m, v]) => `${xOf(m).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      const med = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p50])].map(([m, v]) => `${xOf(m).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="今天走势和历史范围">`;
+      svg += `<polygon points="${band}" fill="#e2dbd0" fill-opacity="0.7"/>`;
+      svg += `<line x1="${L}" y1="${yOf(0)}" x2="${W - R}" y2="${yOf(0)}" stroke="#6f675c" stroke-dasharray="3 3" stroke-width="1"/>`;
+      svg += `<polyline points="${med}" fill="none" stroke="#6f675c" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+      for (const v of [max / 1.15, -max / 1.15]) {
+        svg += `<text x="${L - 6}" y="${yOf(v) + 4}" font-size="11" text-anchor="end" fill="#6f675c">${idPct(v, 1)}</text>`;
+      }
+      svg += `<text x="${L - 6}" y="${yOf(0) + 4}" font-size="11" text-anchor="end" fill="#6f675c">0</text>`;
+      for (const [m, lab] of [[0, "9:30"], [60, "10:30"], [120, "11:30/13:00"], [180, "14:00"], [240, "15:00"]]) {
+        svg += `<text x="${xOf(m)}" y="${H - 8}" font-size="11" text-anchor="${m === 0 ? "start" : m === 240 ? "end" : "middle"}" fill="#6f675c">${lab}</text>`;
+      }
+      if (path && path.pts.length > 1) {
+        const last = path.pts[path.pts.length - 1];
+        const color = last.v > 0 ? "#b42318" : last.v < 0 ? "#0e7a43" : "#1c1915";
+        svg += `<polyline points="${path.pts.map((p) => `${xOf(p.min).toFixed(1)},${yOf(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
+        svg += `<circle cx="${xOf(last.min)}" cy="${yOf(last.v)}" r="4" fill="${color}"/>`;
+        const anchor = last.min > 200 ? "end" : "start";
+        svg += `<text x="${xOf(last.min) + (anchor === "end" ? -8 : 8)}" y="${yOf(last.v) - 8}" font-size="12" font-weight="700" text-anchor="${anchor}" fill="${color}">${last.live ? "现在 " : ""}${idPct(last.v)}</text>`;
+      }
+      return svg + "</svg>";
+    }
+
+    function idSvgBars(st) {
+      const W = 640, H = 230, L = 52, R = 14, T = 22, B = 42;
+      const bw = (W - L - R) / 8;
+      let max = 0.0005;
+      for (const s of st.seg) max = Math.max(max, Math.abs(s.mean));
+      max *= 1.35;
+      const yOf = (v) => T + ((max - v) / (2 * max)) * (H - T - B);
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="每个半小时的平均涨跌">`;
+      svg += `<line x1="${L}" y1="${yOf(0)}" x2="${W - R}" y2="${yOf(0)}" stroke="#6f675c" stroke-width="1"/>`;
+      st.seg.forEach((s, k) => {
+        const x = L + k * bw + bw * 0.18;
+        const w = bw * 0.64;
+        const y = Math.min(yOf(s.mean), yOf(0));
+        const hgt = Math.max(1, Math.abs(yOf(s.mean) - yOf(0)));
+        const color = s.mean > 0 ? "#b42318" : "#0e7a43";
+        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${color}" fill-opacity="${s.stable ? 0.9 : 0.3}"/>`;
+        const ty = s.mean >= 0 ? yOf(s.mean) - 5 : yOf(s.mean) + 13;
+        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${ty.toFixed(1)}" font-size="11" text-anchor="middle" fill="${color}">${idPct(s.mean)}</text>`;
+        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 24}" font-size="11" text-anchor="middle" fill="#1c1915">${ID_START[k]}</text>`;
+        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#6f675c">涨${Math.round(s.up * 100)}%</text>`;
+      });
+      return svg + "</svg>";
+    }
+
+    function idRender() {
+      const todayEl = document.getElementById("id-today");
+      if (!todayEl) return;
+      const code = idCtx.code;
+      const now = new Date();
+      for (const b of document.querySelectorAll("#id-tabs button")) b.classList.toggle("on", b.dataset.code === code);
+      const st = idStats(code, now);
+      const barsEl = document.getElementById("id-bars");
+      const ampmEl = document.getElementById("id-ampm");
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      if (!st) {
+        const msg = idCtx.loading[code] ? "正在拉取分钟K…" : "分钟K暂时拉不到，稍后自动重试";
+        todayEl.innerHTML = `<p class="hint" style="margin:8px">${msg}</p>`;
+        barsEl.innerHTML = "";
+        ampmEl.innerHTML = "";
+        set("id-today-note", ""); set("id-bars-note", ""); set("id-src", "");
+        return;
+      }
+      const path = idTodayPath(code, now);
+      todayEl.innerHTML = idSvgToday(st, path);
+      set("id-today-note",
+        (path ? "彩色线是今天开盘以来的真实涨跌（30 分钟K加现价）。" : "今天还没开盘或休市，图里只有历史范围。") +
+        `灰色带是过去 ${st.n30} 个交易日里，开盘后到每个时间点的涨跌落在中间 80% 的范围；虚线是中位数。线走出灰色带，说明今天的走势比八成日子都大。`);
+      barsEl.innerHTML = idSvgBars(st);
+      const big = st.seg.reduce((a, s, k) => (Math.abs(s.mean) > Math.abs(a.s.mean) ? { s, k } : a), { s: st.seg[0], k: 0 });
+      set("id-bars-note",
+        `柱子是过去 ${st.n30} 个交易日每个半小时的平均涨跌，下面是这半小时收涨的天数占比。实心表示前后两段时间方向一致，浅色表示前后方向相反、不可靠。` +
+        `平均值最大的是 ${ID_START[big.k]}～${ID_END[big.k]}，${idPct(big.s.mean)}；平均值不等于每天都这样，同一个半小时涨的日子也不少。`);
+      const pc = (p) => (p == null ? "—" : Math.round(p * 100) + "%");
+      const coin = (p) => p != null && Math.abs(p - 0.5) < 0.05;
+      const items = [
+        `上午（开盘到 11:30）收涨的日子占 ${pc(st.amUp)}，下午（11:30 到收盘）收涨的占 ${pc(st.pmUp)}（${st.n60} 个交易日）。`,
+        `上午涨的日子，下午也涨的占 ${pc(st.pmAfterUp)}（${st.nUp} 天）；上午跌的日子，下午涨的占 ${pc(st.pmAfterDown)}（${st.nDown} 天）。`,
+      ];
+      const b = st.best;
+      items.push(b.all < 0.55
+        ? `用上午猜下午，最好的猜法"${b.name}"过去 ${st.nValid} 天也只猜对 ${pc(b.all)}（前半段 ${pc(b.h1)}，后半段 ${pc(b.h2)}），和抛硬币差不多，这只ETF的下午涨跌没法提前判断。`
+        : `用上午猜下午，最好的猜法是"${b.name}"：过去 ${st.nValid} 天猜对 ${pc(b.all)}（前半段 ${pc(b.h1)}，后半段 ${pc(b.h2)}），每 10 天还会错 ${Math.round((1 - b.all) * 10)} 天左右。`);
+      if (path && path.am != null) {
+        const p = path.am > 0 ? st.pmAfterUp : st.pmAfterDown;
+        const n = path.am > 0 ? st.nUp : st.nDown;
+        items.push(`今天上午 ${idPct(path.am)}。历史上上午${path.am > 0 ? "涨" : "跌"}的 ${n} 天里，下午涨的占 ${pc(p)}${coin(p) ? "，和抛硬币差不多" : ""}。这是过去的比例，不是对今天下午的保证。`);
+      } else if (path && tradingNow(now)) {
+        items.push("今天上午还没结束。11:30 以后，这里会显示今天上午的实际涨跌，以及历史上同样情况下午的表现。");
+      }
+      ampmEl.innerHTML = items.map((t) => `<li>${t}</li>`).join("");
+      set("id-src", `数据：新浪分钟K。30 分钟K 共 ${st.n30} 个完整交易日（${st.from30}～${st.to30}），60 分钟K 共 ${st.n60} 个（${st.from60}～${st.to60}）；停牌或缺数据的日子不算。盘中每 10 分钟重新拉取，统计随之更新。`);
+    }
+
+    document.getElementById("id-tabs")?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-code]");
+      if (!btn) return;
+      idCtx.code = btn.dataset.code;
+      idRender();
+      idRefresh(idCtx.code, false).catch(() => {});
+    });
+
     function renderEtfQuotes() {
       const grid = document.getElementById("etf-quote-grid");
       if (!grid) return;
@@ -2290,6 +2557,7 @@
         loadEtfKAdvice().catch(() => {});
         refreshTAll(true);
         refreshWeek(false).catch(() => {});
+        idRefresh(idCtx.code, false).catch(() => {});
       }
     }
 
@@ -2303,6 +2571,8 @@
       else Promise.all([refreshTAmp(), refreshSAmp()]).catch(() => {}).finally(() => { renderTBuyTip(); renderSSellTip(); });
       refreshWeek(false).catch(() => {});
       renderWeek();
+      idRefresh(idCtx.code, false).catch(() => {});
+      idRender();
     }, 20000);
 
     document.getElementById("main-tabs").addEventListener("click", (ev) => {
@@ -2406,6 +2676,7 @@
       .then(() => {
         refreshTAll(true);
         refreshWeek(true).catch(() => {});
+        idRefresh("510300", true).catch(() => {});
         startQuotePolling(15000);
         startDataPolling();
         startSse();
