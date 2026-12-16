@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-16 19:35:15",
+  "updated_at": "2026-12-16 20:04:36",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 8,
-    "t1_sample": 8,
-    "t1_win_rate": 25.0,
-    "avg_max_up": 4.54,
-    "avg_max_down": -4.37,
+    "signal_count": 6,
+    "t1_sample": 6,
+    "t1_win_rate": 33.3,
+    "avg_max_up": 4.43,
+    "avg_max_down": -5.82,
     "live_count": 0
   },
   "signals": [
@@ -159,56 +159,6 @@
         "t3_close_pct": 11.86
       },
       "path_label": "震荡可T",
-      "status": "已观察"
-    },
-    {
-      "code": "600839",
-      "name": "四川长虹",
-      "action": "买入",
-      "evidence": "买了四川长虹和华胜天",
-      "post_id": "2434104791",
-      "post_date": "2026-12-11",
-      "post_time": "12:42",
-      "post_at": "2026-12-11 12:42",
-      "baseline_rule": "发帖+5分钟",
-      "baseline_at": "2026-12-11 13:00",
-      "baseline_price": 7.88,
-      "baseline_source": "5分钟 2026-12-11 13:05 开",
-      "metrics": {
-        "max_up_pct": 1.4,
-        "max_down_pct": 0.0,
-        "day_close_pct": 0.0,
-        "live_pct": null,
-        "t1_open_pct": -3.81,
-        "t1_close_pct": -8.76,
-        "t3_close_pct": -16.75
-      },
-      "path_label": "波动很小",
-      "status": "已观察"
-    },
-    {
-      "code": "600410",
-      "name": "华胜天成",
-      "action": "买入",
-      "evidence": "买了四川长虹和华胜天",
-      "post_id": "2434104791",
-      "post_date": "2026-12-11",
-      "post_time": "12:42",
-      "post_at": "2026-12-11 12:42",
-      "baseline_rule": "发帖+5分钟",
-      "baseline_at": "2026-12-11 13:00",
-      "baseline_price": 25.05,
-      "baseline_source": "5分钟 2026-12-11 13:05 开",
-      "metrics": {
-        "max_up_pct": 8.34,
-        "max_down_pct": 0.0,
-        "day_close_pct": 1.16,
-        "live_pct": null,
-        "t1_open_pct": 1.56,
-        "t1_close_pct": -6.27,
-        "t3_close_pct": -11.7
-      },
-      "path_label": "冲高回落",
       "status": "已观察"
     }
   ]
