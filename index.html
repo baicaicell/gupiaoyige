@@ -1330,7 +1330,350 @@
       document.getElementById("etf-tip-chips").innerHTML = tip.chips
         .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
         .join("");
+      renderTBuyTip();
     }
+
+    // ===== 510300 正T 买入提示 =====
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* 隐私模式等 */ } }
+    function round3(x) { return Math.round(x * 1000) / 1000; }
+    function hmOf(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+    function isWeekdayOf(d) { const w = d.getDay(); return w >= 1 && w <= 5; }
+    function tradingNow(d) {
+      const now = d || new Date();
+      const hm = hmOf(now);
+      return isWeekdayOf(now) && ((hm >= "09:30" && hm < "11:30") || (hm >= "13:00" && hm < "15:00"));
+    }
+
+    /** 近10个已收盘交易日振幅中位数（%）和上一交易日涨跌（%）；今天的K线不算 */
+    function calcAmp10(klines, now) {
+      const d = now || new Date();
+      if (!klines || !klines.length) return { amp10: null, prevChg: null };
+      const closed = klines[klines.length - 1].date === ymd(d) ? klines.slice(0, -1) : klines;
+      const amps = closed.slice(-10).map((k) => Number(k.amplitude)).filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+      let amp10 = null;
+      if (amps.length) {
+        const mid = Math.floor(amps.length / 2);
+        amp10 = amps.length % 2 ? amps[mid] : Math.round(((amps[mid - 1] + amps[mid]) / 2) * 100) / 100;
+      }
+      const ref = closed[closed.length - 1];
+      const prevChg = ref && Number.isFinite(Number(ref.change_pct)) ? Number(ref.change_pct) : null;
+      return { amp10, prevChg };
+    }
+
+    /** 股指期货当月合约（第三个周五到期，过了到期日用下月），如 IF2612 */
+    function ifContractCode(d) {
+      let y = d.getFullYear();
+      let m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      const thirdFri = 1 + ((5 - firstDow + 7) % 7) + 14;
+      if (d.getDate() > thirdFri) {
+        m += 1;
+        if (m > 11) { m = 0; y += 1; }
+      }
+      return `IF${String(y).slice(2)}${String(m + 1).padStart(2, "0")}`;
+    }
+
+    async function fetchEmJson(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) return await res.json();
+      } catch (_) { /* CORS：改 JSONP */ }
+      return fetchEastmoneyJsonp(url);
+    }
+
+    /** 参考项：期货当月合约 + 4 只权重股 */
+    async function refreshTContext(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - tCtx.ctxAt < 15000) return;
+      tCtx.ctxAt = nowMs;
+      const ifCode = ifContractCode(new Date());
+      const secids = [`220.${ifCode}`, ...T_WEIGHTS.map((w) => w.secid)].join(",");
+      try {
+        const payload = await fetchEmJson(`${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3&secids=${encodeURIComponent(secids)}`);
+        const weights = [];
+        for (const r of payload?.data?.diff || []) {
+          const price = Number(r.f2);
+          const pct = Number(r.f3);
+          if (!Number.isFinite(price) || price <= 0) continue;
+          if (String(r.f12) === ifCode) {
+            tCtx.ifq = { code: ifCode, price, pct: Number.isFinite(pct) ? pct : null };
+            tCtx.ifHist.push({ t: nowMs, price });
+            tCtx.ifHist = tCtx.ifHist.filter((x) => nowMs - x.t <= 5 * 60 * 1000);
+          } else {
+            const idx = T_WEIGHTS.findIndex((x) => x.code === String(r.f12));
+            if (idx >= 0) weights.push({ name: T_WEIGHTS[idx].name, pct: Number.isFinite(pct) ? pct : null, idx });
+          }
+        }
+        if (weights.length) tCtx.weights = weights.sort((a, b) => a.idx - b.idx);
+      } catch (_) { /* 参考项，拉不到不影响主信号 */ }
+    }
+
+    /** 当天 5 分钟K：算均价和放量下跌 */
+    async function refreshTBars(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - tCtx.barsAt < 60000) return;
+      tCtx.barsAt = nowMs;
+      const url =
+        `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.${T_CODE}` +
+        `&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=5&fqt=0&end=20500101&lmt=60`;
+      try {
+        const payload = await fetchEmJson(url);
+        const today = ymd(new Date());
+        tCtx.bars = (payload?.data?.klines || []).map((line) => {
+          const p = String(line).split(",");
+          return { date: p[0].slice(0, 10), t: p[0].slice(11, 16), o: +p[1], c: +p[2], h: +p[3], l: +p[4], v: +p[5], a: +p[6] };
+        }).filter((b) => b.date === today && Number.isFinite(b.c) && Number.isFinite(b.v));
+      } catch (_) { /* 量能参考，拉不到就不判断 */ }
+    }
+
+    /** 浏览器自己拉日K算当天的近10日振幅（每天一次，失败 2 分钟后再试） */
+    async function refreshTAmp() {
+      const today = ymd(new Date());
+      if (tCtx.ampDate === today) return;
+      if (Date.now() - tCtx.ampTry < 120000) return;
+      tCtx.ampTry = Date.now();
+      try {
+        const info = calcAmp10(await fetchEmDailyKlines(T_CODE, 15));
+        if (info.amp10 != null) {
+          tCtx.amp = info;
+          tCtx.ampDate = today;
+          return;
+        }
+      } catch (_) { /* 下面用静态快照兜底 */ }
+      // 日K拉不到时，用 etf_k_advice.json 快照里的 amp10（只认今天之前收盘的数据）
+      try {
+        const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const it = ((await res.json()).items || []).find((x) => x.code === T_CODE);
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+          tCtx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
+          tCtx.ampDate = today;
+        }
+      } catch (_) { /* 再用 /api 返回的 amp10 兜底 */ }
+    }
+
+    function refreshTAll(force) {
+      return Promise.all([refreshTContext(force), refreshTBars(force), refreshTAmp()])
+        .catch(() => {})
+        .finally(() => renderTBuyTip());
+    }
+
+    function tBarStats(bars, now) {
+      if (!bars || !bars.length) return null;
+      const hm = hmOf(now);
+      let ca = 0;
+      let cv = 0;
+      for (const b of bars) { ca += b.a; cv += b.v; }
+      const lastC = bars[bars.length - 1].c;
+      let vwap = null;
+      if (cv > 0 && lastC > 0) {
+        const raw = ca / cv; // 东财：成交额(元) / 成交量(手) = 价格 × 100
+        vwap = raw / Math.pow(10, Math.round(Math.log10(raw / lastC)));
+      }
+      const done = bars.filter((b) => b.t <= hm);
+      const live = bars.find((b) => b.t > hm) || null;
+      const base = done.slice(1); // 第一根含集合竞价量，不算进均量
+      const avgV = base.length >= 3 ? base.reduce((s, b) => s + b.v, 0) / base.length : null;
+      const dumpBar = (b) => !!(b && avgV && b.v > 1.5 * avgV && b.c < b.o);
+      return { vwap, avgV, dump: dumpBar(done[done.length - 1]) || dumpBar(live) };
+    }
+
+    function ifMove3m(nowMs) {
+      const hist = tCtx.ifHist.filter((x) => nowMs - x.t <= 3 * 60 * 1000);
+      if (hist.length < 2 || hist[hist.length - 1].t - hist[0].t < 60 * 1000) return null;
+      return (hist[hist.length - 1].price / hist[0].price - 1) * 100;
+    }
+
+    function tWindowNote(hm) {
+      if (hm < "10:00") return "开盘半小时：近半年约 3 成交易日的最低点出在这段。";
+      if (hm >= "10:30" && hm < "11:00") return "10:30～11:00 是偏弱时段，适合挂买。";
+      if (hm >= "11:00" && hm < "11:30") return "11:00～11:30 偏强，更适合卖，不急着买。";
+      if (hm >= "14:00") return "14:00 以后也常出当天最低点。";
+      return "";
+    }
+
+    function computeTBuy(now) {
+      const d = now || new Date();
+      const hm = hmOf(d);
+      const today = ymd(d);
+      const out = { tone: "now-wait", headline: "", detail: "", chips: [], ctx: "", canBuy: false, alertText: "" };
+      const adv = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === T_CODE)) || null;
+      let amp10 = null;
+      let prevChg = null;
+      if (tCtx.amp && tCtx.ampDate === today) {
+        amp10 = tCtx.amp.amp10;
+        prevChg = tCtx.amp.prevChg;
+      } else if (adv && Number(adv.amp10) > 0) {
+        amp10 = Number(adv.amp10);
+        prevChg = adv.prev_day_change_pct != null ? Number(adv.prev_day_change_pct) : null;
+      }
+      if (!(amp10 > 0)) {
+        out.headline = "正在获取近10日振幅…";
+        out.detail = "需要 510300 最近的日K，拿到后自动算出今天的挂买价、挂卖价和止损价。";
+        return out;
+      }
+      const amp = amp10 / 100;
+      const q = quoteStocks[T_CODE] || {};
+      const open = Number(q.open);
+      const price = Number(q.price);
+      const weekday = isWeekdayOf(d);
+      out.chips.push({ text: `近10日振幅 ${amp10.toFixed(2)}%` });
+      if (!(open > 0)) {
+        out.headline = weekday && hm >= "09:30" && hm < "15:00"
+          ? "510300 今天还没有成交（可能停牌），先不做"
+          : "还没开盘：开盘后自动算出今天的挂单价";
+        out.detail = `规则：开盘价下方 ${(T_K * amp10).toFixed(2)}% 挂买，买到后上方同样距离挂卖旧仓，跌 ${amp10.toFixed(2)}% 止损，14:55 前恢复仓位。`;
+        return out;
+      }
+      const buy = round3(open * (1 - T_K * amp));
+      const sell = round3(buy * (1 + T_K * amp));
+      const stop = round3(buy * (1 - amp));
+      out.chips.unshift(
+        { text: `挂买 ${buy.toFixed(3)}`, em: true },
+        { text: `挂卖 ${sell.toFixed(3)}` },
+        { text: `止损 ${stop.toFixed(3)}` },
+        { text: "14:55 前恢复仓位" },
+      );
+      const bs = tBarStats(tCtx.bars, d);
+      const move = ifMove3m(d.getTime());
+      const ctx = [];
+      if (bs && bs.vwap) ctx.push(`均价 ${bs.vwap.toFixed(3)}`);
+      if (tCtx.ifq) ctx.push(`期货${tCtx.ifq.code} ${fmtPct(tCtx.ifq.pct)}${move != null ? `（3分钟 ${fmtPct(move)}）` : ""}`);
+      if (tCtx.weights.length) ctx.push("权重股 " + tCtx.weights.map((w) => `${w.name}${fmtPct(w.pct)}`).join(" "));
+      if (prevChg != null && prevChg <= -1) ctx.push(`昨天跌 ${prevChg.toFixed(2)}%：3年里大跌次日日内平均 +0.20%，正T更顺`);
+      out.ctx = ctx.length ? "参考：" + ctx.join(" · ") : "";
+      const fired = lsGet("t510300_alert_" + today);
+      const afterBuy = fired
+        ? `今天 ${fired} 已提示过买入。买了的话：挂 ${sell.toFixed(3)} 卖出同样数量旧仓，跌到 ${stop.toFixed(3)} 止损，14:55 前没卖掉就按市价卖。`
+        : "";
+      const pxTxt = price > 0 ? price.toFixed(3) : "—";
+      const levels = `买 ${buy.toFixed(3)} / 卖 ${sell.toFixed(3)} / 止损 ${stop.toFixed(3)}`;
+
+      if (!weekday || hm >= "15:00") {
+        out.headline = `休市 · 今天的挂单价：${levels}`;
+        out.detail = afterBuy || "下一个交易日按新的开盘价重新计算。";
+        return out;
+      }
+      if (hm < "09:30") {
+        out.headline = `开盘前 · 按集合竞价算的挂单价：${levels}`;
+        out.detail = "9:30 开盘后按正式开盘价确认。";
+        return out;
+      }
+      if (hm >= "11:30" && hm < "13:00") {
+        out.headline = `午休 · 现价 ${pxTxt}，挂买价 ${buy.toFixed(3)}`;
+        out.detail = afterBuy || "13:00 开盘后继续盯。";
+        return out;
+      }
+      if (hm >= "14:50") {
+        out.tone = "now-stop";
+        out.headline = "14:50 了：今天买过的话，14:55 前按市价卖出同样数量旧仓，恢复仓位";
+        out.detail = afterBuy || "今天没买就不做了。";
+        return out;
+      }
+      if (hm > T_LAST_ENTRY) {
+        out.headline = `14:30 后不开新仓 · 现价 ${pxTxt}`;
+        out.detail = afterBuy || "已经买了的：等挂卖价成交，或 14:55 前恢复仓位。";
+        return out;
+      }
+      if (price > 0 && price <= buy) {
+        const waits = [];
+        if (bs && bs.dump) waits.push("5分钟K放量下跌");
+        if (move != null && move <= -0.2) waits.push(`期货3分钟急跌 ${fmtPct(move)}`);
+        if (waits.length) {
+          out.headline = `到挂买价 ${buy.toFixed(3)}，但${waits.join("、")}，先等企稳`;
+          out.detail = "等一两根5分钟K不再放量下跌、期货止跌再买。" + (afterBuy ? " " + afterBuy : "");
+          return out;
+        }
+        out.tone = "now-go";
+        out.canBuy = true;
+        out.headline = `可以买入 · 现价 ${pxTxt} ≤ 挂买价 ${buy.toFixed(3)}`;
+        out.detail = `买入后马上挂 ${sell.toFixed(3)} 卖出同样数量旧仓；跌到 ${stop.toFixed(3)} 止损；14:55 前没卖掉就按市价卖，恢复仓位。今天只做这一次。`;
+        out.alertText = `现价 ${pxTxt}，挂买 ${buy.toFixed(3)}，挂卖 ${sell.toFixed(3)}，止损 ${stop.toFixed(3)}`;
+        return out;
+      }
+      const gap = price > 0 ? (price / buy - 1) * 100 : null;
+      out.headline = `等待 · 现价 ${pxTxt}，离挂买价 ${buy.toFixed(3)} 还差 ${gap != null ? gap.toFixed(2) + "%" : "—"}`;
+      out.detail = afterBuy || `可以直接挂 ${buy.toFixed(3)} 的买单或条件单。${tWindowNote(hm)}`;
+      return out;
+    }
+
+    function tInitAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!tAudio && Ctx) tAudio = new Ctx();
+        if (tAudio && tAudio.state === "suspended") tAudio.resume();
+      } catch (_) { /* ignore */ }
+    }
+
+    function tBeep() {
+      if (!tAudio) return;
+      try {
+        const o = tAudio.createOscillator();
+        const g = tAudio.createGain();
+        o.frequency.value = 880;
+        g.gain.value = 0.15;
+        o.connect(g);
+        g.connect(tAudio.destination);
+        o.start();
+        o.stop(tAudio.currentTime + 0.5);
+      } catch (_) { /* ignore */ }
+    }
+
+    /** 每天只提醒一次：声音 + 系统通知（需先点「开启提醒」） */
+    function tFireAlert(text) {
+      const key = "t510300_alert_" + ymd(new Date());
+      if (lsGet(key)) return;
+      lsSet(key, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") {
+          new Notification("510300 可以买入（正T）", { body: text });
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    function renderTBuyTip() {
+      const box = document.getElementById("etf-t-buy");
+      if (!box) return;
+      const tip = computeTBuy(new Date());
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("t-buy-now").textContent = tip.headline;
+      document.getElementById("t-buy-detail").textContent = tip.detail;
+      document.getElementById("t-buy-ctx").textContent = tip.ctx;
+      document.getElementById("t-buy-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+      const btn = document.getElementById("t-alert-btn");
+      if (btn) {
+        btn.textContent = tAlertOn ? "提醒已开（点一下关闭）" : "开启提醒（声音+通知）";
+        btn.classList.toggle("on", tAlertOn);
+      }
+      if (tip.canBuy) {
+        if (tTitleSaved == null) tTitleSaved = document.title;
+        document.title = `【可买】510300 ${Number(quoteStocks[T_CODE]?.price || 0).toFixed(3)}`;
+        tFireAlert(tip.alertText);
+      } else if (tTitleSaved != null) {
+        document.title = tTitleSaved;
+        tTitleSaved = null;
+      }
+    }
+
+    document.getElementById("t-alert-btn")?.addEventListener("click", () => {
+      tAlertOn = !tAlertOn;
+      lsSet("t510300_alert_on", tAlertOn ? "1" : "0");
+      if (tAlertOn) {
+        tInitAudio();
+        tBeep();
+        try {
+          if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+        } catch (_) { /* ignore */ }
+      }
+      renderTBuyTip();
+    });
+    // 浏览器要用户点过页面才允许出声：提醒开着时，任意一次点击都把声音初始化好
+    document.addEventListener("click", () => { if (tAlertOn) tInitAudio(); });
 
     function renderEtfQuotes() {
       const grid = document.getElementById("etf-quote-grid");
@@ -1348,7 +1691,7 @@
           <div class="title">${meta.name}</div>
           <div class="price ${cls}">${price} <span style="font-size:16px">${fmtPct(q.change_pct)}</span></div>
           <div class="meta-row">
-            <span>开盘 ${openTxt}（${openPctTxt} · ${bucket}）</span>
+            <span>${q.open != null ? `开盘 ${openTxt}（${openPctTxt} · ${bucket}）` : (q.price != null && tradingNow() ? "开盘 —（还没成交，可能停牌）" : "开盘 —")}</span>
             <span>昨收 ${q.prev_close != null ? Number(q.prev_close).toFixed(3) : "—"}</span>
           </div>
         </div>`;
@@ -1378,11 +1721,18 @@
       if (view === "etf") {
         renderEtfAll();
         loadEtfKAdvice().catch(() => {});
+        refreshTAll(true);
       }
     }
 
     setInterval(() => {
       if (currentView === "etf") renderEtfTip();
+    }, 20000);
+
+    // 正T 买入提示：不管在哪个标签页都在后台盯，到价才能及时提醒
+    setInterval(() => {
+      if (tradingNow()) refreshTAll(false);
+      else refreshTAmp().finally(() => renderTBuyTip());
     }, 20000);
 
     document.getElementById("main-tabs").addEventListener("click", (ev) => {
@@ -1484,6 +1834,7 @@
     load()
       .then(() => loadQuotes())
       .then(() => {
+        refreshTAll(true);
         startQuotePolling(15000);
         startDataPolling();
         startSse();

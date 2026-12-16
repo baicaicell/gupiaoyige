@@ -1,17 +1,26 @@
 {
-  "updated_at": "2026-12-16 10:03:54",
-  "fetched_at": "2026-12-16 10:03:54",
-  "quote_market_at": "2026-12-16 10:03:51",
+  "updated_at": "2026-12-16 10:14:03",
+  "fetched_at": "2026-12-16 10:14:03",
+  "quote_market_at": "2026-12-16 10:14:00",
   "market_session": true,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
   "error": null,
   "stocks": {
+    "002642": {
+      "name": "荣联科技",
+      "price": 11.2,
+      "change_pct": -9.97,
+      "change_amt": -1.24,
+      "open": 11.2,
+      "prev_close": 12.44,
+      "open_pct": -9.97
+    },
     "600261": {
       "name": "阳光照明",
-      "price": 3.45,
-      "change_pct": -3.63,
-      "change_amt": -0.13,
+      "price": 3.43,
+      "change_pct": -4.19,
+      "change_amt": -0.15,
       "open": 3.52,
       "prev_close": 3.58,
       "open_pct": -1.68
@@ -36,54 +45,45 @@
     },
     "600410": {
       "name": "华胜天成",
-      "price": 21.85,
-      "change_pct": -0.68,
-      "change_amt": -0.15,
+      "price": 21.71,
+      "change_pct": -1.32,
+      "change_amt": -0.29,
       "open": 21.88,
       "prev_close": 22.0,
       "open_pct": -0.55
     },
     "600797": {
       "name": "浙大网新",
-      "price": 8.77,
-      "change_pct": -4.05,
-      "change_amt": -0.37,
+      "price": 9.47,
+      "change_pct": 3.61,
+      "change_amt": 0.33,
       "open": 8.23,
       "prev_close": 9.14,
       "open_pct": -9.96
     },
     "002086": {
       "name": "东方海洋",
-      "price": 6.93,
-      "change_pct": 3.74,
-      "change_amt": 0.25,
+      "price": 6.99,
+      "change_pct": 4.64,
+      "change_amt": 0.31,
       "open": 6.5,
       "prev_close": 6.68,
       "open_pct": -2.69
     },
     "600839": {
       "name": "四川长虹",
-      "price": 6.55,
-      "change_pct": -1.36,
-      "change_amt": -0.09,
+      "price": 6.52,
+      "change_pct": -1.81,
+      "change_amt": -0.12,
       "open": 6.52,
       "prev_close": 6.64,
       "open_pct": -1.81
     },
-    "600712": {
-      "name": "南宁百货",
-      "price": 4.97,
-      "change_pct": -9.96,
-      "change_amt": -0.55,
-      "open": 5.24,
-      "prev_close": 5.52,
-      "open_pct": -5.07
-    },
     "510300": {
       "name": "沪深300ETF华泰柏瑞",
-      "price": 4.046,
-      "change_pct": -0.47,
-      "change_amt": -0.019,
+      "price": 4.048,
+      "change_pct": -0.42,
+      "change_amt": -0.017,
       "open": 4.045,
       "prev_close": 4.065,
       "open_pct": -0.49
