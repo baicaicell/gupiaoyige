@@ -277,6 +277,11 @@
       background: #fff; border: 1px solid var(--line); color: var(--ink);
     }
     .etf-tip .chip.em { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .etf-tip .t-btn {
+      font-size: 12px; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+      background: #fff; border: 1px solid var(--ink); color: var(--ink);
+    }
+    .etf-tip .t-btn.on { background: var(--ink); color: #fff; }
     .etf-sched { width: 100%; border-collapse: collapse; font-size: 12px; }
     .etf-sched th, .etf-sched td {
       text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
@@ -383,8 +388,18 @@
       <p class="hint" id="etf-quote-time" style="margin:0 0 12px;font-size:12px;color:var(--muted)">行情加载中…</p>
       <div class="etf-grid" id="etf-quote-grid"></div>
 
+      <section class="etf-tip now-wait" id="etf-t-buy">
+        <h2>510300 正T · 买入提示（开盘价下方 0.3×近10日振幅）</h2>
+        <p class="now-line" id="t-buy-now">计算中…</p>
+        <p class="detail" id="t-buy-detail"></p>
+        <div class="chips" id="t-buy-chips"></div>
+        <p class="detail" id="t-buy-ctx"></p>
+        <button type="button" class="t-btn" id="t-alert-btn">开启提醒（声音+通知）</button>
+        <p class="detail" style="margin:8px 0 0;font-size:12px">规则来自近6周5分钟K回测：21次，胜率约76%，平均每次 +0.15%，最差 −1.31%，不保证盈利。放量、期货、权重股是经验参考，没有单独回测。</p>
+      </section>
+
       <section class="etf-tip now-wait" id="etf-tip">
-        <h2>近月高低 · 买卖提醒（主做 510300）</h2>
+        <h2>近月高低 · 波段位置参考（主做 510300，不是做T信号）</h2>
         <p class="now-line" id="etf-tip-now">计算中…</p>
         <p class="detail" id="etf-tip-detail"></p>
         <div class="chips" id="etf-tip-chips"></div>
@@ -433,6 +448,22 @@
     /** @type {{updated_at?: string, summary?: string, note?: string, items?: object[]}|null} */
     let etfKAdvice = null;
     let etfKLoading = false;
+
+    // 510300 正T 买入提示：开盘价下方 0.3×近10日振幅挂买，上方同样距离挂卖旧仓，
+    // 跌 1 倍振幅止损，14:30 后不开新仓，14:55 前恢复仓位，一天一次
+    const T_CODE = "510300";
+    const T_K = 0.3;
+    const T_LAST_ENTRY = "14:30";
+    const T_WEIGHTS = [
+      { secid: "1.600519", code: "600519", name: "茅台" },
+      { secid: "0.300750", code: "300750", name: "宁德" },
+      { secid: "1.601318", code: "601318", name: "平安" },
+      { secid: "1.600036", code: "600036", name: "招行" },
+    ];
+    const tCtx = { ifq: null, ifHist: [], weights: [], bars: null, ctxAt: 0, barsAt: 0, amp: null, ampDate: "", ampTry: 0 };
+    let tAlertOn = lsGet("t510300_alert_on") === "1";
+    let tAudio = null;
+    let tTitleSaved = null;
 
     function fmtPct(v) {
       if (v == null || Number.isNaN(v)) return "—";
@@ -641,8 +672,9 @@
         if (!Number.isFinite(price)) continue;
         const open = Number(row.f17);
         const prev = Number(row.f18);
+        const hasOpen = Number.isFinite(open) && open > 0; // 未成交/停牌时开盘价为 0
         let open_pct = null;
-        if (Number.isFinite(open) && Number.isFinite(prev) && prev > 0) {
+        if (hasOpen && Number.isFinite(prev) && prev > 0) {
           open_pct = ((open - prev) / prev) * 100;
         }
         stocks[code] = {
@@ -650,7 +682,7 @@
           price,
           change_pct: Number(row.f3),
           change_amt: Number(row.f4),
-          open: Number.isFinite(open) ? open : null,
+          open: hasOpen ? open : null,
           prev_close: Number.isFinite(prev) ? prev : null,
           open_pct,
         };
@@ -736,8 +768,9 @@
           change_pct = (change_amt / prev) * 100;
         }
         const open = Number(parts[5]);
+        const hasOpen = Number.isFinite(open) && open > 0; // 未成交/停牌时开盘价为 0
         let open_pct = null;
-        if (Number.isFinite(open) && Number.isFinite(prev) && prev > 0) {
+        if (hasOpen && Number.isFinite(prev) && prev > 0) {
           open_pct = ((open - prev) / prev) * 100;
         }
         stocks[code] = {
@@ -745,7 +778,7 @@
           price,
           change_pct: Number.isFinite(change_pct) ? change_pct : 0,
           change_amt: Number.isFinite(change_amt) ? change_amt : 0,
-          open: Number.isFinite(open) ? open : null,
+          open: hasOpen ? open : null,
           prev_close: Number.isFinite(prev) ? prev : null,
           open_pct,
         };
@@ -1029,6 +1062,7 @@
         verdict = "位于区间中部";
         reason = `现价 ${price.toFixed(3)} 在中间地带（位置约 ${pos_pct}%）。等回落到 ${buy_to.toFixed(3)} 以下再偏买，或涨到 ${sell_from.toFixed(3)} 以上再偏卖。`;
       }
+      const ampInfo = calcAmp10(klines);
       const closes = window.map((k) => k.close);
       let trend_20_pct = null;
       if (closes.length >= 2 && closes[0]) {
@@ -1054,6 +1088,8 @@
         last10_low: Math.round(last10_low * 1000) / 1000,
         last10_high: Math.round(last10_high * 1000) / 1000,
         pos_pct,
+        amp10: ampInfo.amp10,
+        prev_day_change_pct: ampInfo.prevChg,
         today: {
           date: today.date,
           open: today.open,

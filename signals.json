@@ -1,14 +1,14 @@
 {
-  "updated_at": "2026-12-15 23:35:23",
+  "updated_at": "2026-12-16 10:01:19",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 9,
-    "t1_sample": 7,
-    "t1_win_rate": 28.6,
-    "avg_max_up": 4.47,
-    "avg_max_down": -4.05,
-    "live_count": 2
+    "signal_count": 8,
+    "t1_sample": 8,
+    "t1_win_rate": 25.0,
+    "avg_max_up": 4.53,
+    "avg_max_down": -4.37,
+    "live_count": 0
   },
   "signals": [
     {
@@ -28,13 +28,13 @@
         "max_up_pct": 0.04,
         "max_down_pct": -9.9,
         "day_close_pct": -9.9,
-        "live_pct": -9.9,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
+        "live_pct": null,
+        "t1_open_pct": -18.93,
+        "t1_close_pct": -18.93,
+        "t3_close_pct": -18.93
       },
       "path_label": "跟亏",
-      "status": "进行中"
+      "status": "已观察"
     },
     {
       "code": "600410",
@@ -53,13 +53,13 @@
         "max_up_pct": 3.03,
         "max_down_pct": -6.9,
         "day_close_pct": -6.26,
-        "live_pct": -6.26,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
+        "live_pct": null,
+        "t1_open_pct": -6.77,
+        "t1_close_pct": -7.46,
+        "t3_close_pct": -7.46
       },
       "path_label": "冲高回落",
-      "status": "进行中"
+      "status": "已观察"
     },
     {
       "code": "600712",
@@ -81,7 +81,7 @@
         "live_pct": null,
         "t1_open_pct": 7.77,
         "t1_close_pct": 12.88,
-        "t3_close_pct": 12.88
+        "t3_close_pct": 1.64
       },
       "path_label": "冲高回落",
       "status": "已观察"
@@ -106,7 +106,7 @@
         "live_pct": null,
         "t1_open_pct": -7.65,
         "t1_close_pct": -12.4,
-        "t3_close_pct": -12.4
+        "t3_close_pct": -14.25
       },
       "path_label": "跟亏",
       "status": "已观察"
@@ -131,7 +131,7 @@
         "live_pct": null,
         "t1_open_pct": -7.74,
         "t1_close_pct": -13.52,
-        "t3_close_pct": -13.52
+        "t3_close_pct": -14.62
       },
       "path_label": "跟亏",
       "status": "已观察"
@@ -156,7 +156,7 @@
         "live_pct": null,
         "t1_open_pct": 7.37,
         "t1_close_pct": 7.05,
-        "t3_close_pct": 7.05
+        "t3_close_pct": 11.06
       },
       "path_label": "震荡可T",
       "status": "已观察"
@@ -181,7 +181,7 @@
         "live_pct": null,
         "t1_open_pct": -3.81,
         "t1_close_pct": -8.76,
-        "t3_close_pct": -15.74
+        "t3_close_pct": -17.51
       },
       "path_label": "波动很小",
       "status": "已观察"
@@ -197,41 +197,16 @@
       "post_at": "2026-12-11 12:42",
       "baseline_rule": "发帖+5分钟",
       "baseline_at": "2026-12-11 13:00",
-      "baseline_price": 25.05,
+      "baseline_price": 25.06,
       "baseline_source": "5分钟 2026-12-11 13:05 开",
       "metrics": {
-        "max_up_pct": 8.34,
+        "max_up_pct": 8.22,
         "max_down_pct": 0.0,
-        "day_close_pct": 1.16,
+        "day_close_pct": 1.12,
         "live_pct": null,
-        "t1_open_pct": 1.56,
-        "t1_close_pct": -6.27,
-        "t3_close_pct": -12.18
-      },
-      "path_label": "冲高回落",
-      "status": "已观察"
-    },
-    {
-      "code": "600839",
-      "name": "四川长虹",
-      "action": "买入",
-      "evidence": "语境推断",
-      "post_id": "2433889168",
-      "post_date": "2026-12-11",
-      "post_time": "09:29",
-      "post_at": "2026-12-11 09:29",
-      "baseline_rule": "盘前发帖，用当日开盘",
-      "baseline_at": "2026-12-11 09:30",
-      "baseline_price": 8.0,
-      "baseline_source": "5分钟 2026-12-11 09:35 开",
-      "metrics": {
-        "max_up_pct": 3.88,
-        "max_down_pct": -1.5,
-        "day_close_pct": -1.5,
-        "live_pct": null,
-        "t1_open_pct": -5.25,
-        "t1_close_pct": -10.12,
-        "t3_close_pct": -17.0
+        "t1_open_pct": 1.52,
+        "t1_close_pct": -6.3,
+        "t3_close_pct": -13.33
       },
       "path_label": "冲高回落",
       "status": "已观察"
