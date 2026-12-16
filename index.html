@@ -282,6 +282,9 @@
       background: #fff; border: 1px solid var(--ink); color: var(--ink);
     }
     .etf-tip .t-btn.on { background: var(--ink); color: #fff; }
+    .etf-panel summary { cursor: pointer; font-size: 15px; }
+    .t-notes h3 { font-size: 14px; margin: 14px 0 6px; }
+    .t-notes ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
     .etf-sched { width: 100%; border-collapse: collapse; font-size: 12px; }
     .etf-sched th, .etf-sched td {
       text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
@@ -398,6 +401,44 @@
         <p class="detail" style="margin:8px 0 0;font-size:12px">规则来自近6周5分钟K回测：21次，胜率约76%，平均每次 +0.15%，最差 −1.31%，不保证盈利。放量、期货、权重股是经验参考，没有单独回测。</p>
       </section>
 
+      <section class="etf-tip now-wait" id="etf-s-sell">
+        <h2>513310 倒T · 卖出提示（只做开盘跳空超过 ±2% 的日子）</h2>
+        <p class="now-line" id="s-sell-now">计算中…</p>
+        <p class="detail" id="s-sell-detail"></p>
+        <div class="chips" id="s-sell-chips"></div>
+        <p class="detail" id="s-sell-ctx"></p>
+        <button type="button" class="t-btn" id="s-alert-btn">开启提醒（声音+通知）</button>
+        <p class="detail" style="margin:8px 0 0;font-size:12px" id="s-sell-note">需要先有 513310 底仓（先卖后买）。日K回测（开盘卖出，涨 1 倍振幅止损，收盘买回，扣万1手续费）：近一年跳空超过 ±2% 的 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%；上市以来 145 天，胜率 54%，平均 +0.62%。近70天的30分钟K只有 +0.19%，最近偏弱。不做正T：近6周14次，胜率21%。溢价 ≥10% 或事件日只卖一半，这条是风控规则，没有回测过。不保证盈利。</p>
+      </section>
+
+      <details class="etf-panel t-notes" id="etf-t-notes">
+        <summary><b>做T规则和依据（点开看）</b></summary>
+        <h3>510300 沪深300ETF：只做正T（先买后卖）</h3>
+        <ul>
+          <li>3年里 52% 的交易日收盘高于开盘，盘中平均 +0.09%；近6周做倒T平均每次 −0.13%。</li>
+          <li>开盘价下方 0.3×近10日振幅挂买，买到后上方同样距离卖出旧仓，跌 1 倍振幅止损，14:55 前恢复仓位。近6周 21 次，胜率 76%，平均每次 +0.15%，最差 −1.31%。</li>
+          <li>当天最低点常出在开盘半小时（约三成）和 14:00 以后（25%～30%）；10:30～11:00 偏弱，11:00～11:30 偏强。</li>
+          <li>前几大持仓（2026-06-30）：中际旭创 4.71%、宁德时代 3.52%、新易盛 2.87%、贵州茅台 2.50%。AI 硬件占比高，近2年开盘跳空和前一晚费城半导体指数涨跌的相关系数是 0.52。</li>
+        </ul>
+        <h3>513310 中韩半导体ETF：只做倒T（先卖后买），只在跳空超过 ±2% 的日子做</h3>
+        <ul>
+          <li>开盘后第一个小时内卖出一份，涨到开盘价上方 1 倍近10日振幅就止损买回，否则 14:55 前买回。日K回测：近一年 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%。</li>
+          <li>为什么不挂高一点再卖：大跳空的日子多数开盘后就往下走，"开盘价上方 0.3×振幅挂卖"在近70天里只成交 16 次，平均 −0.41%。</li>
+          <li>涨幅几乎都在隔夜：近一年隔夜平均每天 +0.67%，盘中平均每天 −0.40%。</li>
+          <li>近一年高开 ≥2% 的 65 天，收盘高于开盘的只有 35%，盘中平均 −0.99%；低开 ≥2% 的 37 天，盘中平均 −0.62%；高开 0.5%～2% 的 56 天，盘中平均 +0.16%，倒T吃亏。</li>
+          <li>当天最高点有 56%～72% 出现在 9:30～10:30；14:30 韩国收盘后最弱，近70天 14:30～15:00 平均 −0.36%。</li>
+          <li>SK海力士 15.80%、三星电子 12.46%（2026-06-30），和韩国市场同步最紧（相关系数 0.74～0.75）；美股半导体主要影响开盘跳空。</li>
+          <li>溢价：近60天收盘溢价 1.8%～11.1%，中位数 6.0%。溢价过高会停牌，7月30日和12月15日上午都停过。</li>
+        </ul>
+        <h3>两只共用的风控</h3>
+        <ul>
+          <li>两只近120天的日涨跌相关系数是 0.82，同一天都触发时，只做一只，或者两只都减半。</li>
+          <li>每只每天只做一次，14:55 前恢复仓位，不补仓。</li>
+          <li>每做 20 次看一次台账，扣完手续费后平均每次是负的就停。</li>
+          <li>以上来自历史数据，样本有限，不保证盈利，不构成投资建议。</li>
+        </ul>
+      </details>
+
       <section class="etf-tip now-wait" id="etf-tip">
         <h2>近月高低 · 波段位置参考（主做 510300，不是做T信号）</h2>
         <p class="now-line" id="etf-tip-now">计算中…</p>
@@ -454,12 +495,23 @@
     const T_CODE = "510300";
     const T_K = 0.3;
     const T_LAST_ENTRY = "14:30";
+    // 510300 前几大持仓（2026-06-30，TradingView）：AI 硬件领头
     const T_WEIGHTS = [
-      { secid: "1.600519", code: "600519", name: "茅台" },
+      { secid: "0.300308", code: "300308", name: "旭创" },
       { secid: "0.300750", code: "300750", name: "宁德" },
-      { secid: "1.601318", code: "601318", name: "平安" },
-      { secid: "1.600036", code: "600036", name: "招行" },
+      { secid: "0.300502", code: "300502", name: "新易盛" },
+      { secid: "1.600519", code: "600519", name: "茅台" },
     ];
+    // 513310 倒T：只在开盘跳空超过 ±2% 的日子做；开盘后第一个小时内卖出一份，涨到开盘价上方 1 倍
+    // 近10日振幅就止损买回，否则 14:55 前买回；不做正T。日K回测：近一年 102 天，胜率 58%，平均 +0.80%
+    const S_CODE = "513310";
+    const S_GAP = 0.02;
+    const S_SELL_END = "10:30"; // 开盘后第一个小时内卖出
+    const S_PREM_HALF = 10; // 实时溢价 ≥ 10% 只卖一半：12-15 停牌前一天收盘溢价 10.2%，近60天收盘溢价 1.8%～11.1%
+    const S_EVENTS = { "2026-12-18": "美光财报（12-17 美股盘后）后的第一个交易日" };
+    const sCtx = { amp: null, ampDate: "", ampTry: 0, prem: null, nav: null, status: "", soxx: null, premAt: 0 };
+    let tCanBuy = false;
+    let sCanSell = false;
     const tCtx = { ifq: null, ifHist: [], weights: [], bars: null, ctxAt: 0, barsAt: 0, amp: null, ampDate: "", ampTry: 0 };
     let tAlertOn = lsGet("t510300_alert_on") === "1";
     let tAudio = null;
@@ -1331,6 +1383,7 @@
         .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
         .join("");
       renderTBuyTip();
+      renderSSellTip();
     }
 
     // ===== 510300 正T 买入提示 =====
@@ -1388,7 +1441,7 @@
       if (!force && nowMs - tCtx.ctxAt < 15000) return;
       tCtx.ctxAt = nowMs;
       const ifCode = ifContractCode(new Date());
-      const secids = [`220.${ifCode}`, ...T_WEIGHTS.map((w) => w.secid)].join(",");
+      const secids = [`220.${ifCode}`, "100.KS11", ...T_WEIGHTS.map((w) => w.secid)].join(",");
       try {
         const payload = await fetchEmJson(`${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3&secids=${encodeURIComponent(secids)}`);
         const weights = [];
@@ -1396,7 +1449,9 @@
           const price = Number(r.f2);
           const pct = Number(r.f3);
           if (!Number.isFinite(price) || price <= 0) continue;
-          if (String(r.f12) === ifCode) {
+          if (String(r.f12) === "KS11") {
+            tCtx.kospi = Number.isFinite(pct) ? pct : null; // 韩国 KOSPI，513310 参考
+          } else if (String(r.f12) === ifCode) {
             tCtx.ifq = { code: ifCode, price, pct: Number.isFinite(pct) ? pct : null };
             tCtx.ifHist.push({ t: nowMs, price });
             tCtx.ifHist = tCtx.ifHist.filter((x) => nowMs - x.t <= 5 * 60 * 1000);
@@ -1454,9 +1509,12 @@
     }
 
     function refreshTAll(force) {
-      return Promise.all([refreshTContext(force), refreshTBars(force), refreshTAmp()])
+      return Promise.all([refreshTContext(force), refreshTBars(force), refreshTAmp(), refreshSQuote(force), refreshSAmp()])
         .catch(() => {})
-        .finally(() => renderTBuyTip());
+        .finally(() => {
+          renderTBuyTip();
+          renderSSellTip();
+        });
     }
 
     function tBarStats(bars, now) {
@@ -1645,22 +1703,32 @@
       document.getElementById("t-buy-chips").innerHTML = tip.chips
         .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
         .join("");
-      const btn = document.getElementById("t-alert-btn");
-      if (btn) {
-        btn.textContent = tAlertOn ? "提醒已开（点一下关闭）" : "开启提醒（声音+通知）";
-        btn.classList.toggle("on", tAlertOn);
-      }
-      if (tip.canBuy) {
-        if (tTitleSaved == null) tTitleSaved = document.title;
-        document.title = `【可买】510300 ${Number(quoteStocks[T_CODE]?.price || 0).toFixed(3)}`;
-        tFireAlert(tip.alertText);
-      } else if (tTitleSaved != null) {
-        document.title = tTitleSaved;
-        tTitleSaved = null;
+      syncAlertButtons();
+      tCanBuy = tip.canBuy;
+      applyTTitle();
+      if (tip.canBuy) tFireAlert(tip.alertText);
+      const now = new Date();
+      if (lsGet("t510300_alert_" + ymd(now)) && tradingNow(now) && hmOf(now) >= "14:50") {
+        tRemindOnce(T_CODE, "14:55 前按市价卖出同样数量的 510300 旧仓，恢复仓位。");
       }
     }
 
-    document.getElementById("t-alert-btn")?.addEventListener("click", () => {
+    document.getElementById("t-alert-btn")?.addEventListener("click", toggleTAlert);
+    document.getElementById("s-alert-btn")?.addEventListener("click", toggleTAlert);
+    // 浏览器要用户点过页面才允许出声：提醒开着时，任意一次点击都把声音初始化好
+    document.addEventListener("click", () => { if (tAlertOn) tInitAudio(); });
+
+    // ===== 两张卡片共用：提醒开关、网页标题、14:50 收尾提醒 =====
+    function syncAlertButtons() {
+      for (const id of ["t-alert-btn", "s-alert-btn"]) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        btn.textContent = tAlertOn ? "提醒已开（点一下关闭）" : "开启提醒（声音+通知）";
+        btn.classList.toggle("on", tAlertOn);
+      }
+    }
+
+    function toggleTAlert() {
       tAlertOn = !tAlertOn;
       lsSet("t510300_alert_on", tAlertOn ? "1" : "0");
       if (tAlertOn) {
@@ -1671,9 +1739,246 @@
         } catch (_) { /* ignore */ }
       }
       renderTBuyTip();
-    });
-    // 浏览器要用户点过页面才允许出声：提醒开着时，任意一次点击都把声音初始化好
-    document.addEventListener("click", () => { if (tAlertOn) tInitAudio(); });
+      renderSSellTip();
+    }
+
+    function applyTTitle() {
+      const parts = [];
+      if (tCanBuy) parts.push(`【可买】510300 ${Number(quoteStocks[T_CODE]?.price || 0).toFixed(3)}`);
+      if (sCanSell) parts.push(`【可卖】513310 ${Number(quoteStocks[S_CODE]?.price || 0).toFixed(3)}`);
+      if (parts.length) {
+        if (tTitleSaved == null) tTitleSaved = document.title;
+        document.title = parts.join(" ");
+      } else if (tTitleSaved != null) {
+        document.title = tTitleSaved;
+        tTitleSaved = null;
+      }
+    }
+
+    /** 每天只响一次的提醒（声音 + 系统通知） */
+    function tNotifyOnce(key, title, text) {
+      const k = `${key}_${ymd(new Date())}`;
+      if (lsGet(k)) return;
+      lsSet(k, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") new Notification(title, { body: text });
+      } catch (_) { /* ignore */ }
+    }
+
+    /** 当天提示过开仓的，14:50 再响一次，提醒 14:55 前恢复仓位 */
+    function tRemindOnce(code, text) {
+      tNotifyOnce(`t${code}_remind`, `${code} 收尾提醒`, text);
+    }
+
+    /** 近10日振幅：先自己拉日K，拉不到用 etf_k_advice.json 快照（只认今天之前收盘的数据） */
+    async function refreshAmpFor(code, ctx) {
+      const today = ymd(new Date());
+      if (ctx.ampDate === today) return;
+      if (Date.now() - ctx.ampTry < 120000) return;
+      ctx.ampTry = Date.now();
+      try {
+        const info = calcAmp10(await fetchEmDailyKlines(code, 15));
+        if (info.amp10 != null) {
+          ctx.amp = info;
+          ctx.ampDate = today;
+          return;
+        }
+      } catch (_) { /* 下面用静态快照兜底 */ }
+      try {
+        const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const it = ((await res.json()).items || []).find((x) => x.code === code);
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+          ctx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
+          ctx.ampDate = today;
+        }
+      } catch (_) { /* 再用 /api 返回的 amp10 兜底 */ }
+    }
+
+    function refreshSAmp() { return refreshAmpFor(S_CODE, sCtx); }
+
+    /** 513310 实时溢价和参考净值（腾讯行情第 78、79 个字段）、停牌标记，美股半导体ETF（SOXX）上个交易日涨跌 */
+    async function refreshSQuote(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - sCtx.premAt < 20000) return;
+      sCtx.premAt = nowMs;
+      try {
+        await fetchTencentScript(["sh" + S_CODE, "usSOXX"]);
+        const p = String(window["v_sh" + S_CODE] || "").split("~");
+        if (p.length > 78) {
+          const prem = Number(p[77]);
+          const nav = Number(p[78]);
+          sCtx.prem = Number.isFinite(prem) && nav > 0 ? prem : null;
+          sCtx.nav = nav > 0 ? nav : null;
+          sCtx.status = p[40] || "";
+        }
+        const u = String(window.v_usSOXX || "").split("~");
+        if (u.length > 32 && Number.isFinite(Number(u[32]))) sCtx.soxx = { pct: Number(u[32]), time: u[30] || "" };
+      } catch (_) { /* 参考项，拉不到不影响主信号 */ }
+    }
+
+    function computeSSell(now) {
+      const d = now || new Date();
+      const hm = hmOf(d);
+      const today = ymd(d);
+      const out = { tone: "now-wait", headline: "", detail: "", chips: [], ctx: "", canSell: false, stopHit: false, alertText: "", fired: "" };
+      const adv = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === S_CODE)) || null;
+      let amp10 = null;
+      if (sCtx.amp && sCtx.ampDate === today) amp10 = sCtx.amp.amp10;
+      else if (adv && Number(adv.amp10) > 0) amp10 = Number(adv.amp10);
+      if (!(amp10 > 0)) {
+        out.headline = "正在获取近10日振幅…";
+        out.detail = "需要 513310 最近的日K，拿到后自动算出今天的止损买回价。";
+        return out;
+      }
+      const amp = amp10 / 100;
+      const q = quoteStocks[S_CODE] || {};
+      const open = Number(q.open);
+      const prev = Number(q.prev_close);
+      const price = Number(q.price);
+      const weekday = isWeekdayOf(d);
+      const ev = S_EVENTS[today] || "";
+      const ctx = [];
+      if (sCtx.prem != null) ctx.push(`实时溢价 ${fmtPct(sCtx.prem)}${sCtx.nav ? `（参考净值 ${sCtx.nav.toFixed(4)}）` : ""}`);
+      if (sCtx.soxx) ctx.push(`美股半导体ETF(SOXX) 上个交易日 ${fmtPct(sCtx.soxx.pct)}`);
+      if (tCtx.kospi != null) ctx.push(`KOSPI ${fmtPct(tCtx.kospi)}`);
+      if (ev) ctx.push(`事件日：${ev}`);
+      out.ctx = ctx.length ? "参考：" + ctx.join(" · ") : "";
+      out.chips.push({ text: `近10日振幅 ${amp10.toFixed(2)}%` });
+      const rule = `规则：开盘跳空超过 ±2% 的日子，开盘后第一个小时内（${S_SELL_END} 前）卖出一份，涨到开盘价上方 ${amp10.toFixed(2)}% 就止损买回，否则 14:55 前按市价买回。跳空不到 2% 的日子不做，也不做正T。`;
+      if (!(open > 0)) {
+        out.headline = weekday && hm >= "09:30" && hm < "15:00"
+          ? "513310 今天还没有成交（可能停牌），今天不做"
+          : "还没开盘：开盘后先看跳空，超过 ±2% 才做倒T";
+        out.detail = rule;
+        return out;
+      }
+      const gap = prev > 0 ? open / prev - 1 : null;
+      const gapTxt = gap != null ? fmtPct(gap * 100) : "—";
+      const qualifies = gap != null && Math.abs(gap) >= S_GAP;
+      const stop = round3(open * (1 + amp));
+      out.chips.unshift(
+        { text: `跳空 ${gapTxt}`, em: qualifies },
+        { text: `开盘 ${open.toFixed(3)}` },
+        { text: `止损买回 ${stop.toFixed(3)}`, em: qualifies },
+        { text: `${S_SELL_END} 前卖出` },
+        { text: "14:55 前买回" },
+      );
+      const fired = lsGet("t513310_alert_" + today) || "";
+      out.fired = fired;
+      const afterSell = fired
+        ? `今天 ${fired} 已提示卖出。卖了的话：涨到 ${stop.toFixed(3)} 就止损买回，否则 14:55 前按市价买回同样数量（14:30 韩国收盘后通常最弱）。`
+        : "";
+      const pxTxt = price > 0 ? price.toFixed(3) : "—";
+      const premHigh = sCtx.prem != null && sCtx.prem >= S_PREM_HALF;
+      const halfWhy = [premHigh ? `溢价 ${fmtPct(sCtx.prem)}，停牌风险高` : "", ev ? "事件日" : ""].filter(Boolean).join("、");
+      const skipWhy = gap == null ? "缺少昨收价，判断不了跳空"
+        : gap >= 0.005 ? `小幅高开 ${gapTxt}：历史上这种日子做倒T吃亏`
+        : gap > -0.005 ? `平开 ${gapTxt}，跳空不到 ±2%`
+        : `低开 ${gapTxt}，不到 2%`;
+
+      if (sCtx.status === "S" && weekday && hm >= "09:30" && hm < "15:00") {
+        out.tone = "now-stop";
+        out.headline = "513310 停牌中，暂停操作";
+        out.detail = fired ? "已经卖出的，等复牌后再按规则买回。" : "复牌后再看。";
+        return out;
+      }
+      if (!weekday || hm >= "15:00") {
+        const day = weekday ? "收盘 · 今天" : "休市 · 上个交易日";
+        out.headline = qualifies ? `${day}跳空 ${gapTxt}，满足条件（止损买回价 ${stop.toFixed(3)}）` : `${day}${skipWhy}，没做`;
+        out.detail = afterSell || "下一个交易日按新的开盘价和跳空重新判断。";
+        return out;
+      }
+      if (hm < "09:30") {
+        out.headline = qualifies ? `开盘前 · 竞价跳空 ${gapTxt}，可能满足条件` : `开盘前 · 竞价跳空 ${gapTxt}，暂不满足 ±2%`;
+        out.detail = "9:30 开盘后按正式开盘价确认。";
+        return out;
+      }
+      if (hm >= "11:30" && hm < "13:00") {
+        out.headline = `午休 · 现价 ${pxTxt}${qualifies ? `，止损买回价 ${stop.toFixed(3)}` : "，今天不做"}`;
+        out.detail = afterSell || "13:00 开盘后继续。";
+        return out;
+      }
+      if (hm >= "14:50") {
+        out.tone = fired ? "now-stop" : "now-wait";
+        out.headline = fired ? "14:50 了：今天卖过的话，14:55 前按市价买回同样数量，恢复仓位" : "今天没卖，不做了";
+        out.detail = afterSell;
+        return out;
+      }
+      if (!qualifies) {
+        out.headline = `今天不做 · ${skipWhy}`;
+        out.detail = "只在开盘跳空超过 ±2% 的日子做倒T：近一年这样的日子开盘卖、收盘买回，平均每次 +0.84%（102 天，胜率 60%）；跳空不到 2% 的日子平均只有 +0.06%。";
+        return out;
+      }
+      if (fired && price > 0 && price >= stop) {
+        out.tone = "now-stop";
+        out.stopHit = true;
+        out.headline = `止损 · 现价 ${pxTxt} 涨到了止损买回价 ${stop.toFixed(3)}，卖了的话现在买回`;
+        out.detail = "按规则止损买回，今天不再做。";
+        return out;
+      }
+      if (hm < S_SELL_END && !(price >= stop)) {
+        out.tone = "now-go";
+        out.canSell = true;
+        if (fired) {
+          out.headline = `今天 ${fired} 已提示卖出 · 跳空 ${gapTxt}，现价 ${pxTxt}`;
+          out.detail = afterSell + "已经卖过的不要再卖。";
+          return out;
+        }
+        out.headline = `可以卖出（倒T）· 今天跳空 ${gapTxt}，现价 ${pxTxt}${halfWhy ? "，只卖一半" : ""}`;
+        out.detail = `现在卖出一份；涨到 ${stop.toFixed(3)} 就止损买回，否则 14:55 前按市价买回同样数量（14:30 韩国收盘后通常最弱）。`
+          + (halfWhy ? `这次只卖平时一半的数量（${halfWhy}）。` : "")
+          + "今天只做这一次。";
+        out.alertText = `跳空 ${gapTxt}，现价 ${pxTxt}，止损买回 ${stop.toFixed(3)}，14:55 前买回${halfWhy ? "，只卖一半" : ""}`;
+        return out;
+      }
+      if (fired) {
+        out.headline = `今天 ${fired} 已提示卖出 · 现价 ${pxTxt}，止损买回价 ${stop.toFixed(3)}`;
+        out.detail = afterSell;
+        return out;
+      }
+      if (hm >= S_SELL_END) {
+        out.headline = `今天跳空 ${gapTxt}，但已过 ${S_SELL_END}，不再卖出`;
+        out.detail = "规则是开盘后第一个小时内卖出（当天最高点多数出现在这段），过了就不追。";
+        return out;
+      }
+      out.headline = `现价 ${pxTxt} 已经涨过止损价 ${stop.toFixed(3)}，今天不做`;
+      out.detail = "开盘后涨了 1 倍振幅以上，单边上涨的可能大，倒T容易亏。";
+      return out;
+    }
+
+    function sFireAlert(text) {
+      const key = "t513310_alert_" + ymd(new Date());
+      if (lsGet(key)) return;
+      lsSet(key, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") new Notification("513310 可以卖出（倒T）", { body: text });
+      } catch (_) { /* ignore */ }
+    }
+
+    function renderSSellTip() {
+      const box = document.getElementById("etf-s-sell");
+      if (!box) return;
+      const now = new Date();
+      const tip = computeSSell(now);
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("s-sell-now").textContent = tip.headline;
+      document.getElementById("s-sell-detail").textContent = tip.detail;
+      document.getElementById("s-sell-ctx").textContent = tip.ctx;
+      document.getElementById("s-sell-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+      syncAlertButtons();
+      sCanSell = tip.canSell;
+      applyTTitle();
+      if (tip.canSell) sFireAlert(tip.alertText);
+      if (tip.stopHit) tNotifyOnce("t513310_stop", "513310 止损买回", tip.headline);
+      if (tip.fired && tradingNow(now) && hmOf(now) >= "14:50") tRemindOnce(S_CODE, "14:55 前按市价买回同样数量的 513310，恢复仓位。");
+    }
 
     function renderEtfQuotes() {
       const grid = document.getElementById("etf-quote-grid");
@@ -1732,7 +2037,7 @@
     // 正T 买入提示：不管在哪个标签页都在后台盯，到价才能及时提醒
     setInterval(() => {
       if (tradingNow()) refreshTAll(false);
-      else refreshTAmp().finally(() => renderTBuyTip());
+      else Promise.all([refreshTAmp(), refreshSAmp()]).catch(() => {}).finally(() => { renderTBuyTip(); renderSSellTip(); });
     }, 20000);
 
     document.getElementById("main-tabs").addEventListener("click", (ev) => {
