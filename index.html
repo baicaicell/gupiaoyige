@@ -325,6 +325,13 @@
     .wk-table tr.today td { background: rgba(28, 25, 21, 0.06); }
     .wk-table a { color: inherit; }
     .wk-table .muted { color: var(--muted); }
+    .wk-days { display: grid; gap: 8px; }
+    .wk-day { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 13px; line-height: 1.6; }
+    .wk-day.today { background: rgba(28, 25, 21, 0.06); }
+    .wk-day .d { font-weight: 700; }
+    .wk-day ul { margin: 2px 0 0; padding-left: 18px; }
+    .wk-day .hist, .wk-day .muted { color: var(--muted); font-size: 12px; }
+    .wk-day a { color: inherit; }
   </style>
 </head>
 <body>
@@ -422,9 +429,10 @@
 
       <section class="etf-panel" id="etf-week">
         <h2>未来一周 · 计划与每日复盘</h2>
-        <p class="hint">这里不预测每天是涨还是跌，没有方法能保证这种判断每次都对。这里只放能核实的内容：已公布的事件日程、按历史算出的正常波动范围（附命中率），以及每天收盘后的真实涨跌和做T规则结果。</p>
+        <p class="hint">这里不预测每天是涨还是跌，没有方法能保证这种判断每次都对。这里只放能核实的内容：已公布的事件日程、这类事件日过去的真实表现（附次数），以及每天收盘后的真实涨跌和做T规则结果。</p>
         <h3 class="wk-h">接下来的交易日</h3>
-        <div class="wk-scroll"><table class="wk-table" id="wk-plan"></table></div>
+        <p class="hint" id="wk-normal"></p>
+        <div class="wk-days" id="wk-plan"></div>
         <h3 class="wk-h">最近 5 个交易日复盘（真实数据）</h3>
         <div class="wk-scroll"><table class="wk-table" id="wk-review"></table></div>
         <p class="hint" id="wk-stats" style="margin-top:8px"></p>
@@ -2003,13 +2011,21 @@
     // 一次性事件：只放已公布、有来源的；以后的要手动补充
     const WK_EVENTS = {
       "2026-12-17": [
-        { text: "美光财报（美股收盘后发布，北京时间 18 日清晨出结果，影响 18 日开盘）", who: "两只，513310 更大", url: "https://investors.micron.com/events-and-presentations/", sameDay: false },
-        { text: "日本央行议息会议第一天（17～18 日），当天不公布结果", who: "两只", url: "https://www.boj.or.jp/en/mopo/mpmsche_minu/", sameDay: false },
+        { text: "美光财报：美股收盘后发布，北京时间 18 日清晨出结果，影响的是 18 日", who: "两只", url: "https://investors.micron.com/events-and-presentations/" },
+        { text: "日本央行议息会议第一天（17～18 日），当天不公布结果", who: "两只", url: "https://www.boj.or.jp/en/mopo/mpmsche_minu/" },
       ],
       "2026-12-18": [
-        { text: "美光财报后的第一个交易日：前一晚美股半导体涨跌超 3% 时，513310 历史上平均跳空约 3%", who: "513310" },
-        { text: "日本央行公布利率决定：路透调查的 70 位经济学家全部预期加息到 1.5%", who: "两只", url: "https://www.fxstreet.com/news/boj-to-raise-rates-by-a-quarter-point-in-december-reuters-poll-202612092334" },
+        { text: "美光财报后的第一个交易日", who: "两只，513310 更大", kind: "sox" },
+        { text: "日本央行公布利率决定：路透调查的 70 位经济学家全部预期加息到 1.5%", who: "两只", url: "https://www.fxstreet.com/news/boj-to-raise-rates-by-a-quarter-point-in-december-reuters-poll-202612092334", hist: "这类日子没做历史统计（缺少过去的会议日期）。" },
       ],
+    };
+    // 各类事件日的历史表现（腾讯前复权日K：510300 为 2024-07～2026-12，513310 为 2023-03～2026-12）。
+    // "超出正常范围" = 当天涨跌幅超过它之前 60 个交易日的 80% 分位；平常的日子，510300 有 23%、513310 有 22% 会超出
+    const WK_HIST = {
+      sox: "如果当晚美股半导体涨跌超过 3%（北京时间早上就能看到），历史上第二天：513310 在 173 次里有 34% 超出正常范围（平常 22%），涨跌幅中位数 1.92%（平常 1.14%）；510300 在 138 次里有 31% 超出（平常 23%）。波动明显变大，但涨跌方向都有。",
+      expiry: "历史上交割日：510300 在 26 次里有 31% 超出正常范围（平常 23%），略多一些，次数少，仅供参考。",
+      lpr: "历史上 LPR 报价日：510300 在 28 次里只有 11% 超出正常范围（平常 23%），反而比平常稳，次数少，仅供参考。",
+      korea: "历史上出口数据日：513310 在 119 次里有 22% 超出正常范围，和平常一样。",
     };
     // A股休市日（周末以外）；以后的节假日需要补充
     const CN_HOLIDAYS = new Set(["2027-01-01"]);
@@ -2036,14 +2052,14 @@
       const m = d.getMonth();
       const firstDow = new Date(y, m, 1).getDay();
       if (d.getDate() === 1 + ((5 - firstDow + 7) % 7) + 14) {
-        ev.push({ text: "股指期货当月合约交割日（每月第三个周五）", who: "510300" });
+        ev.push({ text: "股指期货当月合约交割日（每月第三个周五）", who: "510300", kind: "expiry" });
       }
       if (ymdOf(wkFirstOnOrAfter(y, m, 20, wkIsTradingDay)) === ymdOf(d)) {
-        ev.push({ text: "LPR 报价（每月 20 日 9:00，遇非交易日顺延）", who: "510300" });
+        ev.push({ text: "LPR 报价（每月 20 日 9:00，遇非交易日顺延）", who: "510300", kind: "lpr" });
       }
       for (const [day, what] of [[1, "上个月全月"], [11, "本月前 10 天"], [21, "本月前 20 天"]]) {
         if (ymdOf(wkFirstOnOrAfter(y, m, day, isWeekdayDate)) === ymdOf(d)) {
-          ev.push({ text: `韩国公布${what}出口数据（遇周末顺延）`, who: "513310" });
+          ev.push({ text: `韩国公布${what}出口数据（遇周末顺延）`, who: "513310", kind: "korea" });
         }
       }
       return ev;
@@ -2155,11 +2171,13 @@
       const now = new Date();
       const A = {};
       for (const code of WK_CODES) if (wkCtx.data[code]) A[code] = wkAnalyze(wkCtx.data[code], now);
+      const normalEl = document.getElementById("wk-normal");
       if (!A["510300"] || !A["513310"]) {
         const msg = wkCtx.loading ? "正在拉取日K…" : "日K暂时拉不到，稍后自动重试";
-        planEl.innerHTML = `<tr><td class="muted">${msg}</td></tr>`;
+        planEl.innerHTML = `<div class="muted">${msg}</div>`;
         reviewEl.innerHTML = "";
         statsEl.textContent = "";
+        if (normalEl) normalEl.textContent = "";
         return;
       }
       const wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -2168,24 +2186,29 @@
       if (ymdOf(days[0]) !== todayStr) days = days.slice(0, 5); // 今天已收盘/休市：只列接下来 5 天
       const rows = days.map((d) => {
         const ds = ymdOf(d);
-        const ev = wkEventsFor(d);
-        const evHtml = ev.length
-          ? ev.map((e) => `${e.url ? `<a href="${e.url}" target="_blank" rel="noopener">${e.text}</a>` : e.text}<span class="muted">（${e.who}）</span>`).join("<br>")
-          : '<span class="muted">没有已公布的大事件</span>';
-        const hits = (code) => ev.some((e) => e.sameDay !== false && (e.who.includes(code) || e.who.startsWith("两只")));
-        const rangeCell = (code) => `±${A[code].range.toFixed(2)}%${hits(code) ? '<br><span class="muted">事件日，可能更大</span>' : ""}`;
-        let actual = '<span class="muted">收盘后自动填</span>';
+        const items = wkEventsFor(d).map((e) => {
+          const t = e.url ? `<a href="${e.url}" target="_blank" rel="noopener">${e.text}</a>` : e.text;
+          const h = e.hist || (e.kind && WK_HIST[e.kind]) || "";
+          return `<li>${t}<span class="muted">（${e.who}）</span>${h ? `<div class="hist">${h}</div>` : ""}</li>`;
+        });
+        const evHtml = items.length ? `<ul>${items.join("")}</ul>` : '<div class="muted">没有已公布的大事件，按平常的波动看。</div>';
+        let actual = '<div class="muted">实际涨跌：这天收盘后自动出现在下面的复盘里。</div>';
         if (ds === todayStr) {
           const parts = WK_CODES.map((code) => {
             const q = quoteStocks[code];
             const chg = q && Number(q.change_pct);
-            return Number.isFinite(chg) && q.open != null ? `${code} ${wkChgHtml(chg, A[code].range)}` : `${code} —`;
+            return Number.isFinite(chg) && q.open != null ? `${code} <span class="${pctClass(chg)}">${fmtPct(chg)}</span>` : `${code} —`;
           });
-          actual = `<span class="muted">${tradingNow(now) ? "盘中" : "今天"}</span><br>${parts.join("<br>")}`;
+          actual = `<div>${tradingNow(now) ? "盘中" : "今天"}实际涨跌：${parts.join("，")}</div>`;
         }
-        return `<tr class="${ds === todayStr ? "today" : ""}"><td class="nowrap">${ds.slice(5)} ${wd[d.getDay()]}</td><td>${evHtml}</td><td class="nowrap">${rangeCell("510300")}</td><td class="nowrap">${rangeCell("513310")}</td><td class="nowrap">${actual}</td></tr>`;
+        return `<div class="wk-day${ds === todayStr ? " today" : ""}"><div class="d">${ds.slice(5)} ${wd[d.getDay()]}${ds === todayStr ? "（今天）" : ""}</div>${evHtml}${actual}</div>`;
       });
-      planEl.innerHTML = "<tr><th>日期</th><th>已知事件（点开看来源）</th><th>510300 正常波动</th><th>513310 正常波动</th><th>实际涨跌</th></tr>" + rows.join("");
+      planEl.innerHTML = rows.join("");
+      if (normalEl) {
+        normalEl.textContent =
+          `平常一天的波动：510300 有 80% 的交易日涨跌不超过 ±${A["510300"].range.toFixed(2)}%，513310 不超过 ±${A["513310"].range.toFixed(2)}%。` +
+          "这是用最近 60 个交易日算的同一个数，对接下来每一天都一样，所以只写一次；它只说明一天大概动多少，不说明涨跌方向。";
+      }
 
       const byDate = {};
       for (const x of A["513310"].review) byDate[x.date] = x;
@@ -2215,9 +2238,8 @@
       const pct = (v) => (v == null ? "—" : Math.round(v * 100) + "%");
       const src = [...new Set(WK_CODES.map((c) => wkCtx.src[c]).filter(Boolean))].join("、");
       statsEl.textContent =
-        `正常波动范围怎么来的：前 60 个交易日涨跌幅（绝对值）的 80% 分位。准不准：每天用它之前 60 天算范围，再看当天有没有落在里面，` +
-        `近 ${A["510300"].n} 个交易日 510300 命中 ${pct(A["510300"].hitRate)}，513310 命中 ${pct(A["513310"].hitRate)}，大约每 5 天有 1 天会超出。` +
-        `这个范围只说明一天大概会动多少，不说明涨还是跌。日K来源：${src || "—"}。`;
+        `"正常范围"怎么算：当天之前 60 个交易日涨跌幅（绝对值）的 80% 分位。准不准：每天用它之前 60 天算出范围，再看当天有没有落在里面，` +
+        `近 ${A["510300"].n} 个交易日 510300 命中 ${pct(A["510300"].hitRate)}，513310 命中 ${pct(A["513310"].hitRate)}，大约每 5 天有 1 天会超出。日K来源：${src || "—"}。`;
     }
 
     function renderEtfQuotes() {
