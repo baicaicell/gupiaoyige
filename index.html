@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>重生之散户一哥 · 帖子观察</title>
+  <script src="https://registry.npmmirror.com/echarts/5.5.1/files/dist/echarts.min.js"></script>
   <style>
     :root {
       --bg: #f4f1ea;
@@ -338,8 +339,12 @@
       border: 1px solid var(--ink); background: #fff; color: var(--ink);
     }
     .id-tabs button.on { background: var(--ink); color: #fff; }
-    .id-chart { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px 4px 2px; }
-    .id-chart svg { width: 100%; height: auto; display: block; }
+    .id-chart {
+      border: 1px solid var(--line); border-radius: 10px; background: #fff;
+      padding: 8px 4px 4px; height: 260px;
+    }
+    .id-chart .id-chart-box { width: 100%; height: 100%; }
+    .id-chart .hint { margin: 12px 10px; }
     .id-ampm { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
   </style>
 </head>
@@ -2273,7 +2278,37 @@
     const ID_END = ["10:00", "10:30", "11:00", "11:30", "13:30", "14:00", "14:30", "15:00"];
     const ID_START = ["9:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
     const ID_MIN = [30, 60, 90, 120, 150, 180, 210, 240]; // 距开盘的交易分钟数
-    const idCtx = { code: "510300", data: {}, at: {}, loading: {} };
+    const ID_XLAB = { 0: "9:30", 60: "10:30", 120: "11:30/13:00", 180: "14:00", 240: "15:00" };
+    const idCtx = { code: "510300", data: {}, at: {}, loading: {}, charts: { today: null, bars: null } };
+
+    function idDisposeCharts() {
+      for (const key of ["today", "bars"]) {
+        if (idCtx.charts[key]) {
+          idCtx.charts[key].dispose();
+          idCtx.charts[key] = null;
+        }
+      }
+    }
+
+    function idMountChart(hostEl, key) {
+      if (!window.echarts || !hostEl) return null;
+      let box = hostEl.querySelector(".id-chart-box");
+      if (!box) {
+        hostEl.innerHTML = "";
+        box = document.createElement("div");
+        box.className = "id-chart-box";
+        hostEl.appendChild(box);
+      }
+      const prev = idCtx.charts[key];
+      if (prev && prev.getDom() === box) {
+        prev.resize();
+        return prev;
+      }
+      if (prev) prev.dispose();
+      const chart = echarts.init(box, null, { renderer: "canvas" });
+      idCtx.charts[key] = chart;
+      return chart;
+    }
 
     function idLoadSina(code, scale) {
       return new Promise((resolve) => {
@@ -2394,62 +2429,247 @@
 
     const idPct = (v, d = 2) => (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
 
-    function idSvgToday(st, path) {
-      const W = 640, H = 230, L = 52, R = 14, T = 12, B = 26;
-      const xOf = (min) => L + (min / 240) * (W - L - R);
+    function idMinLabel(min) {
+      if (ID_XLAB[min]) return ID_XLAB[min];
+      if (min == null || Number.isNaN(min)) return "";
+      if (min <= 120) {
+        const t = 9 * 60 + 30 + min;
+        return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+      }
+      const t = 13 * 60 + (min - 120);
+      return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    }
+
+    function idOptionToday(st, path) {
       let max = 0.003;
       for (const s of st.seg) max = Math.max(max, Math.abs(s.p10), Math.abs(s.p90));
       if (path) for (const p of path.pts) max = Math.max(max, Math.abs(p.v));
       max *= 1.15;
-      const yOf = (v) => T + ((max - v) / (2 * max)) * (H - T - B);
-      const upper = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p90])];
-      const lower = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p10])];
-      const band = [...upper, ...lower.reverse()].map(([m, v]) => `${xOf(m).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
-      const med = [[0, 0], ...st.seg.map((s, k) => [ID_MIN[k], s.p50])].map(([m, v]) => `${xOf(m).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
-      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="今天走势和历史范围">`;
-      svg += `<polygon points="${band}" fill="#e2dbd0" fill-opacity="0.7"/>`;
-      svg += `<line x1="${L}" y1="${yOf(0)}" x2="${W - R}" y2="${yOf(0)}" stroke="#6f675c" stroke-dasharray="3 3" stroke-width="1"/>`;
-      svg += `<polyline points="${med}" fill="none" stroke="#6f675c" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-      for (const v of [max / 1.15, -max / 1.15]) {
-        svg += `<text x="${L - 6}" y="${yOf(v) + 4}" font-size="11" text-anchor="end" fill="#6f675c">${idPct(v, 1)}</text>`;
-      }
-      svg += `<text x="${L - 6}" y="${yOf(0) + 4}" font-size="11" text-anchor="end" fill="#6f675c">0</text>`;
-      for (const [m, lab] of [[0, "9:30"], [60, "10:30"], [120, "11:30/13:00"], [180, "14:00"], [240, "15:00"]]) {
-        svg += `<text x="${xOf(m)}" y="${H - 8}" font-size="11" text-anchor="${m === 0 ? "start" : m === 240 ? "end" : "middle"}" fill="#6f675c">${lab}</text>`;
-      }
-      if (path && path.pts.length > 1) {
-        const last = path.pts[path.pts.length - 1];
-        const color = last.v > 0 ? "#b42318" : last.v < 0 ? "#0e7a43" : "#1c1915";
-        svg += `<polyline points="${path.pts.map((p) => `${xOf(p.min).toFixed(1)},${yOf(p.v).toFixed(1)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
-        svg += `<circle cx="${xOf(last.min)}" cy="${yOf(last.v)}" r="4" fill="${color}"/>`;
-        const anchor = last.min > 200 ? "end" : "start";
-        svg += `<text x="${xOf(last.min) + (anchor === "end" ? -8 : 8)}" y="${yOf(last.v) - 8}" font-size="12" font-weight="700" text-anchor="${anchor}" fill="${color}">${last.live ? "现在 " : ""}${idPct(last.v)}</text>`;
-      }
-      return svg + "</svg>";
+      const mins = [0, ...ID_MIN];
+      const p10 = [0, ...st.seg.map((s) => s.p10)];
+      const p90 = [0, ...st.seg.map((s) => s.p90)];
+      const p50 = [0, ...st.seg.map((s) => s.p50)];
+      const band = p90.map((u, i) => u - p10[i]);
+      const todayPts = path && path.pts.length > 1 ? path.pts.map((p) => [p.min, p.v]) : [];
+      const last = todayPts.length ? path.pts[path.pts.length - 1] : null;
+      const color = last ? (last.v > 0 ? "#b42318" : last.v < 0 ? "#0e7a43" : "#1c1915") : "#b42318";
+      return {
+        animationDuration: 450,
+        color: ["#c4b8a8", "#6f675c", color],
+        grid: { left: 54, right: 36, top: 28, bottom: 34, containLabel: false },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "line", lineStyle: { color: "#c4b8a8", type: "dashed" } },
+          backgroundColor: "rgba(255,253,248,0.96)",
+          borderColor: "#e2dbd0",
+          textStyle: { color: "#1c1915", fontSize: 12 },
+          formatter(params) {
+            const list = Array.isArray(params) ? params : [params];
+            const min = list[0] && list[0].value != null ? Number(list[0].value[0]) : null;
+            const head = idMinLabel(min) || "盘中";
+            const rows = [];
+            const todayP = list.find((p) => p.seriesName === "今天");
+            const medP = list.find((p) => p.seriesName === "历史中位数");
+            if (todayP) {
+              const v = Array.isArray(todayP.value) ? todayP.value[1] : todayP.value;
+              rows.push(`${todayP.marker}今天：${idPct(v)}`);
+            }
+            if (medP) {
+              const v = Array.isArray(medP.value) ? medP.value[1] : medP.value;
+              rows.push(`${medP.marker}历史中位数：${idPct(v)}`);
+            }
+            let i = mins.indexOf(min);
+            if (i < 0 && min != null) {
+              i = mins.reduce((best, m, idx) => (Math.abs(m - min) < Math.abs(mins[best] - min) ? idx : best), 0);
+            }
+            if (i >= 0) rows.push(`中间 80%：${idPct(p10[i])} ~ ${idPct(p90[i])}`);
+            return `<div style="font-weight:700;margin-bottom:4px">${head}</div>${rows.join("<br>")}`;
+          },
+        },
+        legend: {
+          top: 0,
+          right: 8,
+          itemWidth: 14,
+          itemHeight: 8,
+          textStyle: { color: "#6f675c", fontSize: 11 },
+          data: ["历史正常范围", "历史中位数", "今天"],
+        },
+        xAxis: {
+          type: "value",
+          min: 0,
+          max: 240,
+          interval: 60,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idMinLabel(v),
+          },
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: "#e2dbd0" } },
+          splitLine: { show: false },
+        },
+        yAxis: {
+          type: "value",
+          min: -max,
+          max,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idPct(v, 1),
+          },
+          axisTick: { show: false },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "#eee8df", type: "dashed" } },
+        },
+        series: [
+          {
+            name: "_bandBase",
+            type: "line",
+            data: mins.map((m, i) => [m, p10[i]]),
+            stack: "band",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { opacity: 0 },
+            tooltip: { show: false },
+            silent: true,
+            z: 1,
+          },
+          {
+            name: "历史正常范围",
+            type: "line",
+            data: mins.map((m, i) => [m, band[i]]),
+            stack: "band",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { color: "rgba(196, 184, 168, 0.45)", origin: "auto" },
+            z: 2,
+          },
+          {
+            name: "历史中位数",
+            type: "line",
+            data: mins.map((m, i) => [m, p50[i]]),
+            symbol: "none",
+            smooth: 0.15,
+            lineStyle: { color: "#6f675c", width: 1.6, type: [6, 4] },
+            z: 5,
+          },
+          {
+            name: "今天",
+            type: "line",
+            data: todayPts,
+            showSymbol: true,
+            symbol: "circle",
+            symbolSize: (_v, p) => (p.dataIndex === todayPts.length - 1 ? 9 : 0),
+            smooth: 0.12,
+            lineStyle: { color, width: 2.8 },
+            itemStyle: { color, borderColor: "#fff", borderWidth: 2 },
+            emphasis: { scale: false },
+            endLabel: last
+              ? {
+                  show: true,
+                  formatter: `${last.live ? "现在 " : ""}${idPct(last.v)}`,
+                  color,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  distance: 10,
+                }
+              : undefined,
+            markLine: {
+              silent: true,
+              symbol: "none",
+              animation: false,
+              data: [{ yAxis: 0 }],
+              lineStyle: { color: "#6f675c", type: [4, 4], width: 1 },
+              label: { show: false },
+            },
+            z: 10,
+          },
+        ],
+      };
     }
 
-    function idSvgBars(st) {
-      const W = 640, H = 230, L = 52, R = 14, T = 22, B = 42;
-      const bw = (W - L - R) / 8;
+    function idOptionBars(st) {
       let max = 0.0005;
       for (const s of st.seg) max = Math.max(max, Math.abs(s.mean));
-      max *= 1.35;
-      const yOf = (v) => T + ((max - v) / (2 * max)) * (H - T - B);
-      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="每个半小时的平均涨跌">`;
-      svg += `<line x1="${L}" y1="${yOf(0)}" x2="${W - R}" y2="${yOf(0)}" stroke="#6f675c" stroke-width="1"/>`;
-      st.seg.forEach((s, k) => {
-        const x = L + k * bw + bw * 0.18;
-        const w = bw * 0.64;
-        const y = Math.min(yOf(s.mean), yOf(0));
-        const hgt = Math.max(1, Math.abs(yOf(s.mean) - yOf(0)));
-        const color = s.mean > 0 ? "#b42318" : "#0e7a43";
-        svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${hgt.toFixed(1)}" fill="${color}" fill-opacity="${s.stable ? 0.9 : 0.3}"/>`;
-        const ty = s.mean >= 0 ? yOf(s.mean) - 5 : yOf(s.mean) + 13;
-        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${ty.toFixed(1)}" font-size="11" text-anchor="middle" fill="${color}">${idPct(s.mean)}</text>`;
-        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 24}" font-size="11" text-anchor="middle" fill="#1c1915">${ID_START[k]}</text>`;
-        svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#6f675c">涨${Math.round(s.up * 100)}%</text>`;
-      });
-      return svg + "</svg>";
+      max *= 1.45;
+      return {
+        animationDuration: 450,
+        grid: { left: 54, right: 16, top: 28, bottom: 48, containLabel: false },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: "rgba(255,253,248,0.96)",
+          borderColor: "#e2dbd0",
+          textStyle: { color: "#1c1915", fontSize: 12 },
+          formatter(params) {
+            const p = Array.isArray(params) ? params[0] : params;
+            const s = st.seg[p.dataIndex];
+            if (!s) return "";
+            return `<div style="font-weight:700;margin-bottom:4px">${ID_START[p.dataIndex]}～${ID_END[p.dataIndex]}</div>` +
+              `平均涨跌：${idPct(s.mean)}<br>收涨占比：${Math.round(s.up * 100)}%<br>` +
+              (s.stable ? "前后半段方向一致" : "前后半段方向相反（浅色，参考性弱）");
+          },
+        },
+        xAxis: {
+          type: "category",
+          data: ID_START,
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: "#e2dbd0" } },
+          axisLabel: {
+            color: "#1c1915",
+            fontSize: 11,
+            interval: 0,
+            lineHeight: 16,
+            formatter: (v, i) => `${v}\n{muted|涨${Math.round(st.seg[i].up * 100)}%}`,
+            rich: { muted: { color: "#6f675c", fontSize: 10, lineHeight: 14 } },
+          },
+        },
+        yAxis: {
+          type: "value",
+          min: -max,
+          max,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idPct(v, 2),
+          },
+          axisTick: { show: false },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "#eee8df", type: "dashed" } },
+        },
+        series: [
+          {
+            type: "bar",
+            barWidth: "58%",
+            data: st.seg.map((s) => {
+              const up = s.mean >= 0;
+              const c = up ? "#b42318" : "#0e7a43";
+              return {
+                value: s.mean,
+                itemStyle: {
+                  color: c,
+                  opacity: s.stable ? 0.92 : 0.32,
+                  borderRadius: up ? [4, 4, 0, 0] : [0, 0, 4, 4],
+                },
+                label: {
+                  show: true,
+                  position: up ? "top" : "bottom",
+                  color: c,
+                  fontSize: 11,
+                  formatter: () => idPct(s.mean),
+                },
+              };
+            }),
+            markLine: {
+              silent: true,
+              symbol: "none",
+              data: [{ yAxis: 0 }],
+              lineStyle: { color: "#6f675c", width: 1 },
+              label: { show: false },
+            },
+          },
+        ],
+      };
     }
 
     function idRender() {
@@ -2463,19 +2683,27 @@
       const ampmEl = document.getElementById("id-ampm");
       const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
       if (!st) {
+        idDisposeCharts();
         const msg = idCtx.loading[code] ? "正在拉取分钟K…" : "分钟K暂时拉不到，稍后自动重试";
-        todayEl.innerHTML = `<p class="hint" style="margin:8px">${msg}</p>`;
+        todayEl.innerHTML = `<p class="hint">${msg}</p>`;
         barsEl.innerHTML = "";
         ampmEl.innerHTML = "";
         set("id-today-note", ""); set("id-bars-note", ""); set("id-src", "");
         return;
       }
       const path = idTodayPath(code, now);
-      todayEl.innerHTML = idSvgToday(st, path);
+      if (window.echarts) {
+        const todayChart = idMountChart(todayEl, "today");
+        const barsChart = idMountChart(barsEl, "bars");
+        todayChart && todayChart.setOption(idOptionToday(st, path), true);
+        barsChart && barsChart.setOption(idOptionBars(st), true);
+      } else {
+        todayEl.innerHTML = `<p class="hint">ECharts 未加载，请刷新页面重试。</p>`;
+        barsEl.innerHTML = "";
+      }
       set("id-today-note",
         (path ? "彩色线是今天开盘以来的真实涨跌（30 分钟K加现价）。" : "今天还没开盘或休市，图里只有历史范围。") +
         `灰色带是过去 ${st.n30} 个交易日里，开盘后到每个时间点的涨跌落在中间 80% 的范围；虚线是中位数。线走出灰色带，说明今天的走势比八成日子都大。`);
-      barsEl.innerHTML = idSvgBars(st);
       const big = st.seg.reduce((a, s, k) => (Math.abs(s.mean) > Math.abs(a.s.mean) ? { s, k } : a), { s: st.seg[0], k: 0 });
       set("id-bars-note",
         `柱子是过去 ${st.n30} 个交易日每个半小时的平均涨跌，下面是这半小时收涨的天数占比。实心表示前后两段时间方向一致，浅色表示前后方向相反、不可靠。` +
@@ -2507,6 +2735,13 @@
       idCtx.code = btn.dataset.code;
       idRender();
       idRefresh(idCtx.code, false).catch(() => {});
+    });
+
+    window.addEventListener("resize", () => {
+      for (const key of ["today", "bars"]) {
+        const c = idCtx.charts[key];
+        if (c) c.resize();
+      }
     });
 
     function renderEtfQuotes() {
