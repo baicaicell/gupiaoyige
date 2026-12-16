@@ -316,6 +316,15 @@
       font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
     }
     .etf-sched { display: none; }
+    .wk-h { font-size: 14px; margin: 14px 0 6px; }
+    .wk-scroll { overflow-x: auto; }
+    .wk-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .wk-table th, .wk-table td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .wk-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .wk-table td.nowrap { white-space: nowrap; }
+    .wk-table tr.today td { background: rgba(28, 25, 21, 0.06); }
+    .wk-table a { color: inherit; }
+    .wk-table .muted { color: var(--muted); }
   </style>
 </head>
 <body>
@@ -409,6 +418,16 @@
         <p class="detail" id="s-sell-ctx"></p>
         <button type="button" class="t-btn" id="s-alert-btn">开启提醒（声音+通知）</button>
         <p class="detail" style="margin:8px 0 0;font-size:12px" id="s-sell-note">需要先有 513310 底仓（先卖后买）。日K回测（开盘卖出，涨 1 倍振幅止损，收盘买回，扣万1手续费）：近一年跳空超过 ±2% 的 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%；上市以来 145 天，胜率 54%，平均 +0.62%。近70天的30分钟K只有 +0.19%，最近偏弱。不做正T：近6周14次，胜率21%。溢价 ≥10% 或事件日只卖一半，这条是风控规则，没有回测过。不保证盈利。</p>
+      </section>
+
+      <section class="etf-panel" id="etf-week">
+        <h2>未来一周 · 计划与每日复盘</h2>
+        <p class="hint">这里不预测每天是涨还是跌，没有方法能保证这种判断每次都对。这里只放能核实的内容：已公布的事件日程、按历史算出的正常波动范围（附命中率），以及每天收盘后的真实涨跌和做T规则结果。</p>
+        <h3 class="wk-h">接下来的交易日</h3>
+        <div class="wk-scroll"><table class="wk-table" id="wk-plan"></table></div>
+        <h3 class="wk-h">最近 5 个交易日复盘（真实数据）</h3>
+        <div class="wk-scroll"><table class="wk-table" id="wk-review"></table></div>
+        <p class="hint" id="wk-stats" style="margin-top:8px"></p>
       </section>
 
       <details class="etf-panel t-notes" id="etf-t-notes">
@@ -1980,6 +1999,227 @@
       if (tip.fired && tradingNow(now) && hmOf(now) >= "14:50") tRemindOnce(S_CODE, "14:55 前按市价买回同样数量的 513310，恢复仓位。");
     }
 
+    // ===== 未来一周 · 计划与每日复盘（不预测涨跌方向） =====
+    // 一次性事件：只放已公布、有来源的；以后的要手动补充
+    const WK_EVENTS = {
+      "2026-12-17": [
+        { text: "美光财报（美股收盘后发布，北京时间 18 日清晨出结果，影响 18 日开盘）", who: "两只，513310 更大", url: "https://investors.micron.com/events-and-presentations/", sameDay: false },
+        { text: "日本央行议息会议第一天（17～18 日），当天不公布结果", who: "两只", url: "https://www.boj.or.jp/en/mopo/mpmsche_minu/", sameDay: false },
+      ],
+      "2026-12-18": [
+        { text: "美光财报后的第一个交易日：前一晚美股半导体涨跌超 3% 时，513310 历史上平均跳空约 3%", who: "513310" },
+        { text: "日本央行公布利率决定：路透调查的 70 位经济学家全部预期加息到 1.5%", who: "两只", url: "https://www.fxstreet.com/news/boj-to-raise-rates-by-a-quarter-point-in-december-reuters-poll-202612092334" },
+      ],
+    };
+    // A股休市日（周末以外）；以后的节假日需要补充
+    const CN_HOLIDAYS = new Set(["2027-01-01"]);
+    const WK_CODES = ["510300", "513310"];
+    const wkCtx = { data: {}, at: 0, loading: false, src: {} };
+
+    function ymdOf(d) { return ymd(d); }
+    function wkIsTradingDay(d) {
+      const w = d.getDay();
+      return w >= 1 && w <= 5 && !CN_HOLIDAYS.has(ymdOf(d));
+    }
+    function wkAddDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+    function wkFirstOnOrAfter(y, m, day, okFn) {
+      let d = new Date(y, m, day);
+      for (let i = 0; i < 10 && !okFn(d); i++) d = wkAddDays(d, 1);
+      return d;
+    }
+    const isWeekdayDate = (d) => d.getDay() >= 1 && d.getDay() <= 5;
+
+    /** 按固定规则推出来的日程：股指期货交割、LPR、韩国出口数据 */
+    function wkRuleEvents(d) {
+      const ev = [];
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      if (d.getDate() === 1 + ((5 - firstDow + 7) % 7) + 14) {
+        ev.push({ text: "股指期货当月合约交割日（每月第三个周五）", who: "510300" });
+      }
+      if (ymdOf(wkFirstOnOrAfter(y, m, 20, wkIsTradingDay)) === ymdOf(d)) {
+        ev.push({ text: "LPR 报价（每月 20 日 9:00，遇非交易日顺延）", who: "510300" });
+      }
+      for (const [day, what] of [[1, "上个月全月"], [11, "本月前 10 天"], [21, "本月前 20 天"]]) {
+        if (ymdOf(wkFirstOnOrAfter(y, m, day, isWeekdayDate)) === ymdOf(d)) {
+          ev.push({ text: `韩国公布${what}出口数据（遇周末顺延）`, who: "513310" });
+        }
+      }
+      return ev;
+    }
+
+    function wkEventsFor(d) {
+      return [...(WK_EVENTS[ymdOf(d)] || []), ...wkRuleEvents(d)];
+    }
+
+    function wkNextTradingDays(now, n) {
+      const out = [];
+      let d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (!(wkIsTradingDay(d) && hmOf(now) < "15:00")) d = wkAddDays(d, 1);
+      for (let i = 0; out.length < n && i < 30; i++, d = wkAddDays(d, 1)) {
+        if (wkIsTradingDay(d)) out.push(d);
+      }
+      return out;
+    }
+
+    /** 日K：先东财，拉不到用腾讯（script 方式，不受跨域限制）。统一成 chg / amp 为百分比 */
+    async function wkFetchDaily(code) {
+      let k = [];
+      try { k = await fetchEmDailyKlines(code, 200); } catch (_) { k = []; }
+      if (k.length >= 80) {
+        wkCtx.src[code] = "东方财富";
+        return k.map((x) => ({ date: x.date, open: x.open, close: x.close, high: x.high, low: x.low, chg: x.change_pct, amp: x.amplitude }));
+      }
+      const key = "wk_" + code;
+      await new Promise((resolve) => {
+        const s = document.createElement("script");
+        const timer = setTimeout(() => { s.remove(); resolve(); }, 12000);
+        s.onload = () => { clearTimeout(timer); s.remove(); resolve(); };
+        s.onerror = () => { clearTimeout(timer); s.remove(); resolve(); };
+        s.src = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${key}&param=${qqSymbol(code)},day,,,200,qfq&r=${Date.now()}`;
+        document.head.appendChild(s);
+      });
+      const d = window[key]?.data?.[qqSymbol(code)];
+      const rows = (d && (d.qfqday || d.day)) || [];
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const prev = Number(rows[i - 1][2]);
+        const [date, o, c, h, l] = rows[i].map((v, j) => (j === 0 ? v : Number(v)));
+        if (prev > 0) out.push({ date, open: o, close: c, high: h, low: l, chg: (c / prev - 1) * 100, amp: ((h - l) / prev) * 100 });
+      }
+      if (out.length) wkCtx.src[code] = "腾讯";
+      return out;
+    }
+
+    async function refreshWeek(force) {
+      if (wkCtx.loading) return;
+      if (!force && Date.now() - wkCtx.at < 30 * 60 * 1000) return;
+      wkCtx.loading = true;
+      try {
+        for (const code of WK_CODES) {
+          const k = await wkFetchDaily(code);
+          if (k.length >= 80) wkCtx.data[code] = k;
+        }
+        wkCtx.at = Date.now();
+      } finally {
+        wkCtx.loading = false;
+        renderWeek();
+      }
+    }
+
+    function wkAbsQ80(arr) {
+      const s = arr.filter((v) => Number.isFinite(v)).map((v) => Math.abs(v)).sort((a, b) => a - b);
+      return s.length ? s[Math.floor(0.8 * (s.length - 1))] : null;
+    }
+    function wkMedian(arr) {
+      const s = arr.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+      if (!s.length) return null;
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    /** 已收盘的K线；正常波动范围 = 前 60 个交易日涨跌幅绝对值的 80% 分位；命中率是逐日滚动检验 */
+    function wkAnalyze(k, now) {
+      const today = ymdOf(now);
+      const done = k.filter((x) => x.date < today || (x.date === today && hmOf(now) >= "15:05"));
+      const range = wkAbsQ80(done.slice(-60).map((x) => x.chg));
+      let hit = 0;
+      let n = 0;
+      for (let t = Math.max(60, done.length - 120); t < done.length; t++) {
+        n += 1;
+        if (Math.abs(done[t].chg) <= wkAbsQ80(done.slice(t - 60, t).map((x) => x.chg))) hit += 1;
+      }
+      const review = [];
+      for (let t = Math.max(61, done.length - 5); t < done.length; t++) {
+        const x = done[t];
+        const r = wkAbsQ80(done.slice(t - 60, t).map((y) => y.chg));
+        const amp = wkMedian(done.slice(t - 10, t).map((y) => y.amp)) / 100;
+        review.push({ ...x, range: r, inRange: Math.abs(x.chg) <= r, amp10: amp, prevClose: done[t - 1].close });
+      }
+      return { done, range, hitRate: n ? hit / n : null, n, review };
+    }
+
+    function wkChgHtml(chg, range) {
+      if (!Number.isFinite(chg)) return "—";
+      const cls = pctClass(chg);
+      const inside = range != null ? (Math.abs(chg) <= range ? "在正常范围内" : `<b>超出 ±${range.toFixed(2)}%</b>`) : "";
+      return `<span class="${cls}">${fmtPct(chg)}</span>${inside ? `<br><span class="muted">${inside}</span>` : ""}`;
+    }
+
+    function renderWeek() {
+      const planEl = document.getElementById("wk-plan");
+      const reviewEl = document.getElementById("wk-review");
+      const statsEl = document.getElementById("wk-stats");
+      if (!planEl || !reviewEl || !statsEl) return;
+      const now = new Date();
+      const A = {};
+      for (const code of WK_CODES) if (wkCtx.data[code]) A[code] = wkAnalyze(wkCtx.data[code], now);
+      if (!A["510300"] || !A["513310"]) {
+        const msg = wkCtx.loading ? "正在拉取日K…" : "日K暂时拉不到，稍后自动重试";
+        planEl.innerHTML = `<tr><td class="muted">${msg}</td></tr>`;
+        reviewEl.innerHTML = "";
+        statsEl.textContent = "";
+        return;
+      }
+      const wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const todayStr = ymdOf(now);
+      let days = wkNextTradingDays(now, 6);
+      if (ymdOf(days[0]) !== todayStr) days = days.slice(0, 5); // 今天已收盘/休市：只列接下来 5 天
+      const rows = days.map((d) => {
+        const ds = ymdOf(d);
+        const ev = wkEventsFor(d);
+        const evHtml = ev.length
+          ? ev.map((e) => `${e.url ? `<a href="${e.url}" target="_blank" rel="noopener">${e.text}</a>` : e.text}<span class="muted">（${e.who}）</span>`).join("<br>")
+          : '<span class="muted">没有已公布的大事件</span>';
+        const hits = (code) => ev.some((e) => e.sameDay !== false && (e.who.includes(code) || e.who.startsWith("两只")));
+        const rangeCell = (code) => `±${A[code].range.toFixed(2)}%${hits(code) ? '<br><span class="muted">事件日，可能更大</span>' : ""}`;
+        let actual = '<span class="muted">收盘后自动填</span>';
+        if (ds === todayStr) {
+          const parts = WK_CODES.map((code) => {
+            const q = quoteStocks[code];
+            const chg = q && Number(q.change_pct);
+            return Number.isFinite(chg) && q.open != null ? `${code} ${wkChgHtml(chg, A[code].range)}` : `${code} —`;
+          });
+          actual = `<span class="muted">${tradingNow(now) ? "盘中" : "今天"}</span><br>${parts.join("<br>")}`;
+        }
+        return `<tr class="${ds === todayStr ? "today" : ""}"><td class="nowrap">${ds.slice(5)} ${wd[d.getDay()]}</td><td>${evHtml}</td><td class="nowrap">${rangeCell("510300")}</td><td class="nowrap">${rangeCell("513310")}</td><td class="nowrap">${actual}</td></tr>`;
+      });
+      planEl.innerHTML = "<tr><th>日期</th><th>已知事件（点开看来源）</th><th>510300 正常波动</th><th>513310 正常波动</th><th>实际涨跌</th></tr>" + rows.join("");
+
+      const byDate = {};
+      for (const x of A["513310"].review) byDate[x.date] = x;
+      const rv = A["510300"].review.slice().reverse().map((x) => {
+        const buy = round3(x.open * (1 - T_K * x.amp10));
+        const tHtml = x.low < buy
+          ? `触发：买入价 ${buy.toFixed(3)}<br><span class="muted">最低 ${x.low.toFixed(3)}，收盘 ${x.close.toFixed(3)}</span>`
+          : `<span class="muted">未触发（买入价 ${buy.toFixed(3)}，最低 ${x.low.toFixed(3)}）</span>`;
+        const s = byDate[x.date];
+        let sChg = "—";
+        let sHtml = "—";
+        if (s) {
+          sChg = wkChgHtml(s.chg, s.range);
+          const gap = s.open / s.prevClose - 1;
+          if (Math.abs(gap) >= S_GAP) {
+            const stopHit = s.high >= s.open * (1 + s.amp10);
+            const res = (stopHit ? -s.amp10 : 1 - s.close / s.open) - 0.0002;
+            sHtml = `跳空 ${fmtPct(gap * 100)}，满足<br><span class="${pctClass(res)}">按开盘卖、收盘买回估算 ${fmtPct(res * 100)}</span>${stopHit ? '<br><span class="muted">碰到止损</span>' : ""}`;
+          } else {
+            sHtml = `<span class="muted">跳空 ${fmtPct(gap * 100)}，不做</span>`;
+          }
+        }
+        return `<tr><td class="nowrap">${x.date.slice(5)}</td><td class="nowrap">${wkChgHtml(x.chg, x.range)}</td><td>${tHtml}</td><td class="nowrap">${sChg}</td><td>${sHtml}</td></tr>`;
+      });
+      reviewEl.innerHTML = "<tr><th>日期</th><th>510300 涨跌</th><th>正T买点</th><th>513310 涨跌</th><th>倒T</th></tr>" + rv.join("");
+
+      const pct = (v) => (v == null ? "—" : Math.round(v * 100) + "%");
+      const src = [...new Set(WK_CODES.map((c) => wkCtx.src[c]).filter(Boolean))].join("、");
+      statsEl.textContent =
+        `正常波动范围怎么来的：前 60 个交易日涨跌幅（绝对值）的 80% 分位。准不准：每天用它之前 60 天算范围，再看当天有没有落在里面，` +
+        `近 ${A["510300"].n} 个交易日 510300 命中 ${pct(A["510300"].hitRate)}，513310 命中 ${pct(A["513310"].hitRate)}，大约每 5 天有 1 天会超出。` +
+        `这个范围只说明一天大概会动多少，不说明涨还是跌。日K来源：${src || "—"}。`;
+    }
+
     function renderEtfQuotes() {
       const grid = document.getElementById("etf-quote-grid");
       if (!grid) return;
@@ -2027,6 +2267,7 @@
         renderEtfAll();
         loadEtfKAdvice().catch(() => {});
         refreshTAll(true);
+        refreshWeek(false).catch(() => {});
       }
     }
 
@@ -2038,6 +2279,8 @@
     setInterval(() => {
       if (tradingNow()) refreshTAll(false);
       else Promise.all([refreshTAmp(), refreshSAmp()]).catch(() => {}).finally(() => { renderTBuyTip(); renderSSellTip(); });
+      refreshWeek(false).catch(() => {});
+      renderWeek();
     }, 20000);
 
     document.getElementById("main-tabs").addEventListener("click", (ev) => {
@@ -2140,6 +2383,7 @@
       .then(() => loadQuotes())
       .then(() => {
         refreshTAll(true);
+        refreshWeek(true).catch(() => {});
         startQuotePolling(15000);
         startDataPolling();
         startSse();
