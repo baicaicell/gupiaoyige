@@ -341,7 +341,7 @@
     .id-tabs button.on { background: var(--ink); color: #fff; }
     .id-chart {
       border: 1px solid var(--line); border-radius: 10px; background: #fff;
-      padding: 8px 4px 4px; height: 260px;
+      padding: 8px 4px 4px; height: 280px;
     }
     .id-chart .id-chart-box { width: 100%; height: 100%; }
     .id-chart .hint { margin: 12px 10px; }
@@ -2430,9 +2430,12 @@
       }
       const price = Number(q.price);
       const liveMin = idTradingMin(now);
-      if (price > 0 && tradingNow(now) && liveMin > pts[pts.length - 1].min) pts.push({ min: liveMin, v: price / open - 1, live: true });
+      let live = null;
+      if (price > 0 && tradingNow(now) && liveMin > pts[pts.length - 1].min) {
+        live = { min: liveMin, v: price / open - 1 };
+      }
       const noon = bars.find((b) => b.t === "11:30");
-      return { open, pts, am: noon && hm >= "11:30" ? noon.c / open - 1 : null };
+      return { open, pts, live, am: noon && hm >= "11:30" ? noon.c / open - 1 : null };
     }
 
     const idPct = (v, d = 2) => (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
@@ -2448,10 +2451,18 @@
       return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     }
 
-    function idOptionToday(st, path) {
+    function idOptionToday(st, path, forecast) {
+      const TODAY = "#b42318";
+      const LIVE = "#e07a1f";
+      const FC = "#2f6fde";
       let max = 0.003;
       for (const s of st.seg) max = Math.max(max, Math.abs(s.p10), Math.abs(s.p90));
       if (path) for (const p of path.pts) max = Math.max(max, Math.abs(p.v));
+      if (path && path.live) max = Math.max(max, Math.abs(path.live.v));
+      if (forecast) {
+        max = Math.max(max, Math.abs(forecast.v));
+        for (const p of forecast.pts) max = Math.max(max, Math.abs(p.lo), Math.abs(p.hi), Math.abs(p.mid));
+      }
       max *= 1.15;
       const mins = [0, ...ID_MIN];
       const p10 = [0, ...st.seg.map((s) => s.p10)];
@@ -2460,11 +2471,15 @@
       const band = p90.map((u, i) => u - p10[i]);
       const todayPts = path && path.pts.length > 1 ? path.pts.map((p) => [p.min, p.v]) : [];
       const last = todayPts.length ? path.pts[path.pts.length - 1] : null;
-      const color = last ? (last.v > 0 ? "#b42318" : last.v < 0 ? "#0e7a43" : "#1c1915") : "#b42318";
+      const live = path && path.live;
+      const fcPts = forecast ? forecast.pts : [];
+      const fcX = forecast ? [forecast.min, ...fcPts.map((p) => p.min)] : [];
+      const fcLo = forecast ? [forecast.v, ...fcPts.map((p) => p.lo)] : [];
+      const fcMid = forecast ? [[forecast.min, forecast.v], ...fcPts.map((p) => [p.min, p.mid])] : [];
       return {
         animationDuration: 450,
-        color: ["#c4b8a8", "#6f675c", color],
-        grid: { left: 54, right: 36, top: 28, bottom: 34, containLabel: false },
+        color: ["#c4b8a8", "#6f675c", TODAY, LIVE, FC],
+        grid: { left: 54, right: 48, top: 36, bottom: 34, containLabel: false },
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "line", lineStyle: { color: "#c4b8a8", type: "dashed" } },
@@ -2476,11 +2491,18 @@
             const min = list[0] && list[0].value != null ? Number(list[0].value[0]) : null;
             const head = idMinLabel(min) || "盘中";
             const rows = [];
-            const todayP = list.find((p) => p.seriesName === "今天");
-            const medP = list.find((p) => p.seriesName === "历史中位数");
+            const pick = (name) => list.find((p) => p.seriesName === name);
+            const todayP = pick("今天");
+            const liveP = pick("实时");
+            const medP = pick("历史中位数");
+            const fcP = pick("预估中位");
             if (todayP) {
               const v = Array.isArray(todayP.value) ? todayP.value[1] : todayP.value;
-              rows.push(`${todayP.marker}今天：${idPct(v)}`);
+              rows.push(`${todayP.marker}今天已走完：${idPct(v)}`);
+            }
+            if (liveP) {
+              const v = Array.isArray(liveP.value) ? liveP.value[1] : liveP.value;
+              rows.push(`${liveP.marker}实时：${idPct(v)}`);
             }
             if (medP) {
               const v = Array.isArray(medP.value) ? medP.value[1] : medP.value;
@@ -2490,7 +2512,14 @@
             if (i < 0 && min != null) {
               i = mins.reduce((best, m, idx) => (Math.abs(m - min) < Math.abs(mins[best] - min) ? idx : best), 0);
             }
-            if (i >= 0) rows.push(`中间 80%：${idPct(p10[i])} ~ ${idPct(p90[i])}`);
+            if (i >= 0) rows.push(`历史中间 80%：${idPct(p10[i])} ~ ${idPct(p90[i])}`);
+            if (fcP && forecast) {
+              const hit = fcPts.find((p) => p.min === min);
+              if (hit) {
+                const dir = hit.dir > 0 ? "偏涨" : hit.dir < 0 ? "偏跌" : "方向判断不了";
+                rows.push(`${fcP.marker}预估 ${hit.name}：${idPct(hit.lo)} ~ ${idPct(hit.hi)}（中位 ${idPct(hit.mid)}，${dir}）`);
+              }
+            }
             return `<div style="font-weight:700;margin-bottom:4px">${head}</div>${rows.join("<br>")}`;
           },
         },
@@ -2499,8 +2528,9 @@
           right: 8,
           itemWidth: 14,
           itemHeight: 8,
+          itemGap: 10,
           textStyle: { color: "#6f675c", fontSize: 11 },
-          data: ["历史正常范围", "历史中位数", "今天"],
+          data: ["历史正常范围", "历史中位数", "今天", "实时", "预估区间", "预估中位"],
         },
         xAxis: {
           type: "value",
@@ -2565,21 +2595,19 @@
             name: "今天",
             type: "line",
             data: todayPts,
-            showSymbol: true,
-            symbol: "circle",
-            symbolSize: (_v, p) => (p.dataIndex === todayPts.length - 1 ? 9 : 0),
+            showSymbol: false,
             smooth: 0.12,
-            lineStyle: { color, width: 2.8 },
-            itemStyle: { color, borderColor: "#fff", borderWidth: 2 },
+            lineStyle: { color: TODAY, width: 2.8 },
+            itemStyle: { color: TODAY },
             emphasis: { scale: false },
-            endLabel: last
+            endLabel: last && !live
               ? {
                   show: true,
-                  formatter: `${last.live ? "现在 " : ""}${idPct(last.v)}`,
-                  color,
+                  formatter: idPct(last[1]),
+                  color: TODAY,
                   fontWeight: 700,
                   fontSize: 12,
-                  distance: 10,
+                  distance: 8,
                 }
               : undefined,
             markLine: {
@@ -2590,7 +2618,74 @@
               lineStyle: { color: "#6f675c", type: [4, 4], width: 1 },
               label: { show: false },
             },
-            z: 10,
+            z: 8,
+          },
+          {
+            name: "实时",
+            type: "scatter",
+            data: live ? [[live.min, live.v]] : [],
+            symbolSize: 11,
+            itemStyle: { color: LIVE, borderColor: "#fff", borderWidth: 2 },
+            label: live
+              ? {
+                  show: true,
+                  formatter: `实时 ${idPct(live.v)}`,
+                  color: LIVE,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  position: live.min > 180 ? "left" : "right",
+                  distance: 8,
+                }
+              : { show: false },
+            z: 12,
+          },
+          {
+            name: "_fcBase",
+            type: "line",
+            data: forecast ? fcX.map((m, i) => [m, fcLo[i]]) : [],
+            stack: "fc",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { opacity: 0 },
+            tooltip: { show: false },
+            silent: true,
+            z: 3,
+          },
+          {
+            name: "预估区间",
+            type: "line",
+            data: forecast ? [[forecast.min, 0], ...fcPts.map((p) => [p.min, p.hi - p.lo])] : [],
+            stack: "fc",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { color: "rgba(47, 111, 222, 0.22)", origin: "auto" },
+            tooltip: { show: false },
+            z: 4,
+          },
+          {
+            name: "预估中位",
+            type: "line",
+            data: fcMid,
+            symbol: "circle",
+            showSymbol: true,
+            symbolSize: (_v, p) => (p.dataIndex === 0 ? 0 : 7),
+            lineStyle: { color: FC, width: 2, type: [6, 4] },
+            itemStyle: { color: FC, borderColor: "#fff", borderWidth: 1 },
+            markPoint: {
+              symbol: "none",
+              data: fcPts.filter((p) => p.dir).map((p) => ({
+                coord: [p.min, p.mid],
+                label: {
+                  show: true,
+                  formatter: p.dir > 0 ? "偏涨" : "偏跌",
+                  color: FC,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  position: "top",
+                },
+              })),
+            },
+            z: 9,
           },
         ],
       };
@@ -2855,6 +2950,49 @@
         `逐日检验下来，80% 范围实际覆盖了 ${Math.round(m.cov * 100)}%（${m.covN} 个半小时）。这是统计范围，不保证某一个半小时一定落在里面。数据：新浪 30 分钟K，${m.nDays} 个完整交易日（${m.from}～${m.to}）。`;
     }
 
+    /** 从实时点往后画：当前没走完的半小时，再加紧接着的下一档。幅度是相对该段起点的历史区间，换算成相对开盘的涨跌。 */
+    function idForecastSeries(code, now, path) {
+      if (!path || !(path.open > 0)) return null;
+      const m = nxModel(code, now);
+      if (!m) return null;
+      const hm = hmOf(now);
+      if (!isWeekdayOf(now) || hm < "09:30" || hm >= "15:00") return null;
+      const q = quoteStocks[code] || {};
+      const price = Number(q.price);
+      const liveMin = path.live ? path.live.min : idTradingMin(now);
+      const liveV = path.live ? path.live.v : (path.pts.length ? path.pts[path.pts.length - 1].v : null);
+      if (liveV == null) return null;
+      const today = ymd(now);
+      const bars = ((idCtx.data[code].m30.find((x) => x.date === today) || {}).bars || []);
+      const cur = idSlotAt(hm);
+      const cum = (base, ret) => base * (1 + ret) / path.open - 1;
+      const pts = [];
+      const pushSlot = (k, base) => {
+        if (!(base > 0) || k < 0 || k > 7) return;
+        if (ID_MIN[k] <= liveMin) return;
+        const s = m.slots[k];
+        pts.push({
+          min: ID_MIN[k],
+          lo: cum(base, s.lo),
+          mid: cum(base, s.mid),
+          hi: cum(base, s.hi),
+          dir: s.dir,
+          name: nxSlotLabel(k),
+        });
+      };
+      if (cur >= 0) {
+        const base = cur === 0 ? path.open : ((bars.find((b) => b.t === ID_END[cur - 1]) || {}).c);
+        pushSlot(cur, base > 0 ? base : (price > 0 ? price : path.open * (1 + liveV)));
+      }
+      const nextK = cur >= 0 ? cur + 1 : (hm < "13:00" ? 4 : -1);
+      if (nextK >= 0 && nextK <= 7) {
+        const base = price > 0 ? price : path.open * (1 + liveV);
+        pushSlot(nextK, base);
+      }
+      if (!pts.length) return null;
+      return { min: liveMin, v: liveV, pts };
+    }
+
     function idRender() {
       const todayEl = document.getElementById("id-today");
       if (!todayEl) return;
@@ -2876,18 +3014,20 @@
         return;
       }
       const path = idTodayPath(code, now);
+      const forecast = idForecastSeries(code, now, path);
       if (window.echarts) {
         const todayChart = idMountChart(todayEl, "today");
         const barsChart = idMountChart(barsEl, "bars");
-        todayChart && todayChart.setOption(idOptionToday(st, path), true);
+        todayChart && todayChart.setOption(idOptionToday(st, path, forecast), true);
         barsChart && barsChart.setOption(idOptionBars(st), true);
       } else {
         todayEl.innerHTML = `<p class="hint">ECharts 未加载，请刷新页面重试。</p>`;
         barsEl.innerHTML = "";
       }
       set("id-today-note",
-        (path ? "彩色线是今天开盘以来的真实涨跌（30 分钟K加现价）。" : "今天还没开盘或休市，图里只有历史范围。") +
-        `灰色带是过去 ${st.n30} 个交易日里，开盘后到每个时间点的涨跌落在中间 80% 的范围；虚线是中位数。线走出灰色带，说明今天的走势比八成日子都大。`);
+        (path ? "红线是今天已经走完的 30 分钟K。橙色点是实时现价。" : "今天还没开盘或休市，图里只有历史范围。") +
+        (forecast ? "蓝色虚线和浅蓝带是还没走完的这一档、以及紧接着的下一档半小时统计区间（中位和中间 80%），不是已经发生的价格；标了偏涨或偏跌才表示方向检验过关。" : "") +
+        `灰色带是过去 ${st.n30} 个交易日里，开盘后到每个时间点的涨跌落在中间 80% 的范围；灰虚线是中位数。`);
       const big = st.seg.reduce((a, s, k) => (Math.abs(s.mean) > Math.abs(a.s.mean) ? { s, k } : a), { s: st.seg[0], k: 0 });
       set("id-bars-note",
         `柱子是过去 ${st.n30} 个交易日每个半小时的平均涨跌，下面是这半小时收涨的天数占比。实心表示前后两段时间方向一致，浅色表示前后方向相反、不可靠。` +
