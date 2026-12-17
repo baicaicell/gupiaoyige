@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-17 09:40:02",
+  "updated_at": "2026-12-17 10:17:19",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 6,
-    "t1_sample": 6,
-    "t1_win_rate": 33.3,
-    "avg_max_up": 4.43,
-    "avg_max_down": -5.82,
+    "signal_count": 2,
+    "t1_sample": 2,
+    "t1_win_rate": 0.0,
+    "avg_max_up": 1.53,
+    "avg_max_down": -8.4,
     "live_count": 0
   },
   "signals": [
@@ -31,7 +31,7 @@
         "live_pct": null,
         "t1_open_pct": -18.93,
         "t1_close_pct": -18.93,
-        "t3_close_pct": -22.27
+        "t3_close_pct": -24.33
       },
       "path_label": "跟亏",
       "status": "已观察"
@@ -56,109 +56,9 @@
         "live_pct": null,
         "t1_open_pct": -6.77,
         "t1_close_pct": -5.75,
-        "t3_close_pct": -5.54
+        "t3_close_pct": -8.14
       },
       "path_label": "冲高回落",
-      "status": "已观察"
-    },
-    {
-      "code": "600712",
-      "name": "南宁百货",
-      "action": "新进",
-      "evidence": "新进南宁百货、四川长虹、华胜天成",
-      "post_id": "2434356177",
-      "post_date": "2026-12-12",
-      "post_time": "16:29",
-      "post_at": "2026-12-12 16:29",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-14 09:30",
-      "baseline_price": 4.89,
-      "baseline_source": "5分钟 2026-12-14 09:35 开",
-      "metrics": {
-        "max_up_pct": 14.11,
-        "max_down_pct": -0.2,
-        "day_close_pct": 2.66,
-        "live_pct": null,
-        "t1_open_pct": 7.77,
-        "t1_close_pct": 12.88,
-        "t3_close_pct": -2.66
-      },
-      "path_label": "冲高回落",
-      "status": "已观察"
-    },
-    {
-      "code": "600839",
-      "name": "四川长虹",
-      "action": "新进",
-      "evidence": "新进南宁百货、四川长虹、华胜天成",
-      "post_id": "2434356177",
-      "post_date": "2026-12-12",
-      "post_time": "16:29",
-      "post_at": "2026-12-12 16:29",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-14 09:30",
-      "baseline_price": 7.58,
-      "baseline_source": "5分钟 2026-12-14 09:35 开",
-      "metrics": {
-        "max_up_pct": 2.51,
-        "max_down_pct": -6.46,
-        "day_close_pct": -5.15,
-        "live_pct": null,
-        "t1_open_pct": -7.65,
-        "t1_close_pct": -12.4,
-        "t3_close_pct": -13.32
-      },
-      "path_label": "跟亏",
-      "status": "已观察"
-    },
-    {
-      "code": "600410",
-      "name": "华胜天成",
-      "action": "新进",
-      "evidence": "新进南宁百货、四川长虹、华胜天成",
-      "post_id": "2434356177",
-      "post_date": "2026-12-12",
-      "post_time": "16:29",
-      "post_at": "2026-12-12 16:29",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-14 09:30",
-      "baseline_price": 25.44,
-      "baseline_source": "5分钟 2026-12-14 09:35 开",
-      "metrics": {
-        "max_up_pct": 1.45,
-        "max_down_pct": -9.08,
-        "day_close_pct": -7.7,
-        "live_pct": null,
-        "t1_open_pct": -7.74,
-        "t1_close_pct": -13.52,
-        "t3_close_pct": -12.85
-      },
-      "path_label": "跟亏",
-      "status": "已观察"
-    },
-    {
-      "code": "002086",
-      "name": "东海洋",
-      "action": "锁仓",
-      "evidence": "锁仓东海洋",
-      "post_id": "2434356177",
-      "post_date": "2026-12-12",
-      "post_time": "16:29",
-      "post_at": "2026-12-12 16:29",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-14 09:30",
-      "baseline_price": 6.24,
-      "baseline_source": "5分钟 2026-12-14 09:35 开",
-      "metrics": {
-        "max_up_pct": 5.45,
-        "max_down_pct": -2.4,
-        "day_close_pct": 5.45,
-        "live_pct": null,
-        "t1_open_pct": 7.37,
-        "t1_close_pct": 7.05,
-        "t3_close_pct": 7.05
-      },
-      "path_label": "震荡可T",
       "status": "已观察"
     }
   ]

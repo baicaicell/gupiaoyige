@@ -453,12 +453,15 @@
       </section>
 
       <section class="etf-panel" id="etf-intraday">
-        <h2>日内走势 · 半小时规律和今天的实际走势</h2>
-        <p class="hint">这里不预测某一天上午、下午是涨是跌。图里只有两样东西：历史上真实发生过的半小时涨跌（附天数，并看前后两段是否一致），以及今天的实际走势。历史规律对每一天都一样，所以不按天重复列出。</p>
+        <h2>日内走势 · 未来半小时预估和半小时规律</h2>
+        <p class="hint">「未来半小时」给的是按历史算出的涨跌幅度范围；方向只在逐日检验证明有用时才给，都附命中率。下面两张图是历史上真实发生过的半小时涨跌，以及今天的实际走势。</p>
         <div class="id-tabs" id="id-tabs">
           <button type="button" data-code="510300" class="on">510300 沪深300</button>
           <button type="button" data-code="513310">513310 中韩半导体</button>
         </div>
+        <h3 class="wk-h">未来半小时 · 预估</h3>
+        <div class="wk-day" id="id-next"></div>
+        <p class="hint" id="id-next-note" style="margin-top:6px"></p>
         <h3 class="wk-h">今天的走势 vs 历史正常范围</h3>
         <div class="id-chart" id="id-today"></div>
         <p class="hint" id="id-today-note" style="margin-top:6px"></p>
@@ -2279,7 +2282,7 @@
     const ID_START = ["9:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
     const ID_MIN = [30, 60, 90, 120, 150, 180, 210, 240]; // 距开盘的交易分钟数
     const ID_XLAB = { 0: "9:30", 60: "10:30", 120: "11:30/13:00", 180: "14:00", 240: "15:00" };
-    const idCtx = { code: "510300", data: {}, at: {}, loading: {}, charts: { today: null, bars: null } };
+    const idCtx = { code: "510300", data: {}, at: {}, loading: {}, charts: { today: null, bars: null }, slot: {}, nx: {} };
 
     function idDisposeCharts() {
       for (const key of ["today", "bars"]) {
@@ -2342,7 +2345,12 @@
 
     async function idRefresh(code, force) {
       const ttl = tradingNow() ? 10 * 60 * 1000 : 60 * 60 * 1000;
-      if (idCtx.loading[code] || (!force && Date.now() - (idCtx.at[code] || 0) < ttl)) return;
+      // 每过一个半小时分界 1 分钟后重新拉一次，拿到刚走完的那根 30 分钟K
+      const lag = new Date(Date.now() - 60000);
+      const slotNow = tradingNow(lag) ? idSlotAt(hmOf(lag)) : -2;
+      const slotChanged = idCtx.slot[code] !== undefined && idCtx.slot[code] !== slotNow;
+      if (idCtx.loading[code] || (!force && !slotChanged && Date.now() - (idCtx.at[code] || 0) < ttl)) return;
+      idCtx.slot[code] = slotNow;
       idCtx.loading[code] = true;
       try {
         const [r30, r60] = await Promise.all([idLoadSina(code, 30), idLoadSina(code, 60)]);
@@ -2672,6 +2680,181 @@
       };
     }
 
+    // ===== 未来半小时预估 =====
+    // 幅度：最近 60 个交易日同一个半小时涨跌的 10%/50%/90% 分位，按"最近 10 天 / 这 60 天"的典型波动缩放
+    // 方向：以前这半小时收涨的天数占比过半就猜涨，否则猜跌；逐日检验（每天只用之前的数据，平盘不算）
+    //       至少 25 天、猜对 ≥55%、前后两段都 ≥50% 才显示方向，否则写"判断不了"
+    const ID_START_HM = ["09:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
+    const NX_MIN = 30;
+
+    function idSlotAt(hm) {
+      for (let k = 0; k < 8; k++) if (hm >= ID_START_HM[k] && hm < ID_END[k]) return k;
+      return -1;
+    }
+    function nxQ(arr, p) {
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.floor(p * (s.length - 1))];
+    }
+    function nxMedian(arr) {
+      const s = arr.slice().sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    function nxScale(train, recent) {
+      const base = nxMedian(train.flat().map(Math.abs));
+      return base > 0 ? nxMedian(recent.flat().map(Math.abs)) / base : 1;
+    }
+    function nxBand(train, k, scale) {
+      const v = train.map((r) => r[k]);
+      const lo = nxQ(v, 0.1);
+      const mid = nxQ(v, 0.5);
+      const hi = nxQ(v, 0.9);
+      return { lo: mid + (lo - mid) * scale, mid, hi: mid + (hi - mid) * scale };
+    }
+
+    function nxModel(code, now) {
+      const D = idCtx.data[code];
+      if (!D) return null;
+      const today = ymd(now);
+      const full = D.m30.filter((x) => x.bars.length === 8 && x.date < today);
+      if (full.length < NX_MIN + 10) return null;
+      const key = `${today}|${full.length}|${full[full.length - 1].date}`;
+      if (idCtx.nx[code] && idCtx.nx[code].key === key) return idCtx.nx[code].m;
+      const days = full.map((x) => x.bars.map((b, k) => (k === 0 ? b.c / b.o : b.c / x.bars[k - 1].c) - 1));
+      let covHit = 0;
+      let covN = 0;
+      const rec = Array.from({ length: 8 }, () => []);
+      for (let j = NX_MIN; j < days.length; j++) {
+        const train = days.slice(Math.max(0, j - 60), j);
+        const scale = nxScale(train, days.slice(j - 10, j));
+        const prior = days.slice(0, j);
+        for (let k = 0; k < 8; k++) {
+          const a = days[j][k];
+          const b = nxBand(train, k, scale);
+          covN += 1;
+          if (a >= b.lo && a <= b.hi) covHit += 1;
+          const share = prior.filter((r) => r[k] > 0).length / prior.length;
+          if (a !== 0 && share !== 0.5) rec[k].push((share > 0.5) === (a > 0));
+        }
+      }
+      const train = days.slice(-60);
+      const scale = nxScale(train, days.slice(-10));
+      const rate = (arr) => (arr.length ? arr.filter(Boolean).length / arr.length : null);
+      const slots = rec.map((r, k) => {
+        const h = Math.floor(r.length / 2);
+        const acc = rate(r);
+        const a1 = rate(r.slice(0, h));
+        const a2 = rate(r.slice(h));
+        const share = days.filter((d) => d[k] > 0).length / days.length;
+        // 命中率要比 50% 高出足够多才算数：次数越少要求越高（单侧 90% 置信下限 > 50%，40 天约要 61%，90 天约要 57%）
+        const need = r.length ? 0.5 + 1.28 * Math.sqrt(0.25 / r.length) : 1;
+        const ok = r.length >= 25 && acc > need && a1 >= 0.5 && a2 >= 0.5 && share !== 0.5;
+        return { ...nxBand(train, k, scale), share, acc, a1, a2, n: r.length, need, dir: ok ? (share > 0.5 ? 1 : -1) : 0 };
+      });
+      const m = { slots, cov: covHit / covN, covN, nDays: days.length, from: full[0].date, to: full[full.length - 1].date, scale };
+      idCtx.nx[code] = { key, m };
+      return m;
+    }
+
+    function nxSlotLabel(k) { return `${ID_START[k]}～${ID_END[k]}`; }
+
+    function nxRangeHtml(s, base, label) {
+      let t = `80% 的时候涨跌在 ${idPct(s.lo)}～${idPct(s.hi)}（中位数 ${idPct(s.mid)}）`;
+      if (base > 0) t += `，${label} ${base.toFixed(3)} 算就是 ${(base * (1 + s.lo)).toFixed(3)}～${(base * (1 + s.hi)).toFixed(3)}`;
+      return t + "。";
+    }
+
+    function nxDirHtml(s) {
+      const pc = (v) => Math.round(v * 100) + "%";
+      if (s.dir) {
+        const w = s.dir > 0 ? "涨" : "跌";
+        return `方向：<b>偏${w}</b>。以前 ${pc(s.share)} 的日子这半小时收涨；逐日检验"猜${w}"猜对 ${pc(s.acc)}（${s.n} 天，前后两段 ${pc(s.a1)} / ${pc(s.a2)}），每 10 次还会错 ${Math.round((1 - s.acc) * 10)} 次左右。`;
+      }
+      const why = s.n < 25 ? `能检验的只有 ${s.n} 天，太少`
+        : s.acc < 0.55 ? `逐日检验只猜对 ${pc(s.acc)}，和抛硬币差不多`
+        : s.acc <= s.need ? `逐日检验猜对 ${pc(s.acc)}，但只有 ${s.n} 天，至少要 ${pc(s.need)} 才能排除运气`
+        : `逐日检验猜对 ${pc(s.acc)}，但前后两段不稳定（${pc(s.a1)} / ${pc(s.a2)}）`;
+      return `方向：判断不了。以前 ${pc(s.share)} 的日子这半小时收涨；${why}。`;
+    }
+
+    function idRenderNext(code, now) {
+      const box = document.getElementById("id-next");
+      const noteEl = document.getElementById("id-next-note");
+      if (!box || !noteEl) return;
+      const m = nxModel(code, now);
+      if (!m) {
+        box.innerHTML = `<div class="muted">${idCtx.loading[code] ? "正在拉取分钟K…" : "分钟K暂时拉不到（或不到 40 个完整交易日），暂时算不了。"}</div>`;
+        noteEl.textContent = "";
+        return;
+      }
+      const hm = hmOf(now);
+      const today = ymd(now);
+      const q = quoteStocks[code] || {};
+      const price = Number(q.price);
+      // 只认拉数据时已经走完至少 30 秒的K线，避免把还没走完的那根当成完整的
+      const fetchedToday = idCtx.at[code] && ymd(new Date(idCtx.at[code])) === today;
+      const doneHm = fetchedToday ? hmOf(new Date(idCtx.at[code] - 30000)) : "99:99";
+      const bars = ((idCtx.data[code].m30.find((x) => x.date === today) || {}).bars || []).filter((b) => b.t <= hm && b.t <= doneHm);
+      const inSession = isWeekdayOf(now) && hm >= "09:30" && hm < "15:00";
+      const opened = Number(q.open) > 0 || bars.length > 0;
+      const cur = inSession ? idSlotAt(hm) : -1;
+      const parts = [];
+      const block = (title, body) => parts.push(`<div class="d"${parts.length ? ' style="margin-top:8px"' : ""}>${title}</div>${body}`);
+      if (inSession && !opened) {
+        block("今天还没有成交", '<div class="muted">可能停牌，有成交后再预估。</div>');
+      } else {
+        if (cur >= 0) {
+          const s = m.slots[cur];
+          const left = Math.max(0, ID_MIN[cur] - idTradingMin(now));
+          let base = null;
+          if (cur === 0) base = Number(q.open);
+          else {
+            const p = bars.find((b) => b.t === ID_END[cur - 1]);
+            if (p) base = p.c;
+          }
+          let so = "";
+          if (base > 0 && price > 0) {
+            const a = price / base - 1;
+            so = `到现在 ${idPct(a)}，${a >= s.lo && a <= s.hi ? "还在范围内" : "已经超出这个范围"}。`;
+          }
+          block(`这个半小时 ${nxSlotLabel(cur)}（还剩 ${left} 分钟）`, `<div>${nxRangeHtml(s, base, "按这半小时开始时的价格")}${so}</div><div>${nxDirHtml(s)}</div>`);
+        }
+        let nk = -1;
+        let title = "";
+        let base = null;
+        if (!isWeekdayOf(now) || hm >= "15:00") { nk = 0; title = "下个交易日第一个半小时 9:30～10:00（相对开盘价）"; }
+        else if (hm < "09:30") { nk = 0; title = "今天第一个半小时 9:30～10:00（相对开盘价）"; }
+        else if (cur < 0) { nk = 4; title = `午休后第一个半小时 ${nxSlotLabel(4)}`; base = price; }
+        else if (cur < 7) { nk = cur + 1; title = `下一个半小时 ${nxSlotLabel(nk)}${cur === 3 ? "（午休后）" : ""}`; base = price; }
+        if (nk >= 0) {
+          const s = m.slots[nk];
+          block(title, `<div>${nxRangeHtml(s, base, "按现价")}</div><div>${nxDirHtml(s)}</div>`);
+        } else {
+          parts.push('<div class="muted" style="margin-top:8px">这是今天最后一个半小时，下一个半小时是下个交易日的 9:30～10:00。</div>');
+        }
+      }
+      // 今天已经走完的半小时：用上面同一套范围和方向对照（范围只用今天之前的数据算，是公平的检验）
+      const done = [];
+      for (const b of bars) {
+        const k = ID_END.indexOf(b.t);
+        if (k < 0) continue;
+        const p = k === 0 ? null : bars.find((x) => x.t === ID_END[k - 1]);
+        const a = k === 0 ? b.c / b.o - 1 : p ? b.c / p.c - 1 : null;
+        if (a != null) done.push({ k, a });
+      }
+      if (done.length) {
+        const inside = done.filter((x) => x.a >= m.slots[x.k].lo && x.a <= m.slots[x.k].hi).length;
+        const called = done.filter((x) => m.slots[x.k].dir && x.a !== 0);
+        const right = called.filter((x) => (x.a > 0) === (m.slots[x.k].dir > 0)).length;
+        parts.push(`<div class="muted" style="margin-top:8px">今天已经走完 ${done.length} 个半小时：${inside} 个落在 80% 范围内；${called.length ? `给了方向的 ${called.length} 个里猜对 ${right} 个` : "都没有给方向"}。</div>`);
+      }
+      box.innerHTML = parts.join("");
+      noteEl.textContent =
+        `怎么算的：幅度用最近 60 个交易日同一个半小时的真实涨跌，取 10%、50%、90% 分位，再按最近 10 天的波动大小缩放（最近 10 天的波动是这 60 天的 ${m.scale.toFixed(2)} 倍）。` +
+        `方向只在逐日检验（每天只用它之前的数据去猜，平盘的不算）猜对的比例比 50% 高出足够多（次数越少要求越高，40 天约要 61%，90 天约要 57%）、前后两段都不低于 50% 时才给；8 个半小时分别检验，难免有个别是碰巧。` +
+        `逐日检验下来，80% 范围实际覆盖了 ${Math.round(m.cov * 100)}%（${m.covN} 个半小时）。这是统计范围，不保证某一个半小时一定落在里面。数据：新浪 30 分钟K，${m.nDays} 个完整交易日（${m.from}～${m.to}）。`;
+    }
+
     function idRender() {
       const todayEl = document.getElementById("id-today");
       if (!todayEl) return;
@@ -2679,6 +2862,7 @@
       const now = new Date();
       for (const b of document.querySelectorAll("#id-tabs button")) b.classList.toggle("on", b.dataset.code === code);
       const st = idStats(code, now);
+      idRenderNext(code, now);
       const barsEl = document.getElementById("id-bars");
       const ampmEl = document.getElementById("id-ampm");
       const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
