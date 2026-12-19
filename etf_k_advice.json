@@ -1,0 +1,88 @@
+{
+  "updated_at": "2026-12-16 10:07:02",
+  "note": "基于近约22个交易日真实日K高低划买卖带；现价靠近低位→买入提醒，靠近高位→卖出提醒。仅供个人笔记，不构成投资建议。",
+  "summary": "主做510300：观望（现价 4.065，买 3.952～4.02 / 卖 4.127～4.195）",
+  "items": [
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "t0": false,
+      "role": "主做",
+      "alert": "观望",
+      "verdict": "位于区间中部",
+      "side": "观望",
+      "reason": "现价 4.065 在中间地带（位置约 46.5%）。等回落到 4.020 以下再偏买，或涨到 4.127 以上再偏卖。",
+      "price": 4.065,
+      "open_pct": -0.49,
+      "buy_from": 3.952,
+      "buy_to": 4.02,
+      "sell_from": 4.127,
+      "sell_to": 4.195,
+      "soft_buy_to": 4.02,
+      "soft_sell_from": 4.149,
+      "month_low": 3.952,
+      "month_high": 4.195,
+      "last10_low": 4.025,
+      "last10_high": 4.168,
+      "pos_pct": 46.5,
+      "amp10": 1.01,
+      "prev_day_change_pct": -0.12,
+      "amp10_asof": "2026-12-15",
+      "today": {
+        "date": "2026-12-15",
+        "open": 4.05,
+        "close": 4.065,
+        "high": 4.08,
+        "low": 4.048,
+        "amplitude": 0.79,
+        "change_pct": -0.12
+      },
+      "stats": {
+        "days": 22,
+        "trend_20_pct": 0.27,
+        "span": 0.243
+      }
+    },
+    {
+      "code": "513310",
+      "name": "中韩半导体ETF华泰柏瑞",
+      "t0": true,
+      "role": "辅做",
+      "alert": "观望",
+      "verdict": "位于区间中部",
+      "side": "观望",
+      "reason": "现价 3.680 在中间地带（位置约 56.3%）。等回落到 3.416 以下再偏买，或涨到 3.826 以上再偏卖。",
+      "price": 3.68,
+      "open_pct": -0.49,
+      "buy_from": 3.154,
+      "buy_to": 3.416,
+      "sell_from": 3.826,
+      "sell_to": 4.088,
+      "soft_buy_to": 3.416,
+      "soft_sell_from": 4.013,
+      "month_low": 3.154,
+      "month_high": 4.088,
+      "last10_low": 3.627,
+      "last10_high": 4.088,
+      "pos_pct": 56.3,
+      "amp10": 3.53,
+      "prev_day_change_pct": 0.46,
+      "amp10_asof": "2026-12-15",
+      "today": {
+        "date": "2026-12-15",
+        "open": 3.645,
+        "close": 3.68,
+        "high": 3.72,
+        "low": 3.63,
+        "amplitude": 2.46,
+        "change_pct": 0.46
+      },
+      "stats": {
+        "days": 22,
+        "trend_20_pct": 5.5,
+        "span": 0.934
+      }
+    }
+  ],
+  "errors": null
+}

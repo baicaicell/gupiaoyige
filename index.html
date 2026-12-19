@@ -1,0 +1,3248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>重生之散户一哥 · 帖子观察</title>
+  <script src="https://registry.npmmirror.com/echarts/5.5.1/files/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --ink: #1c1915;
+      --muted: #6f675c;
+      --line: #e2dbd0;
+      --card: #fffdf8;
+      --red: #b42318;
+      --green: #0e7a43;
+      --pin: #8a5a12;
+      --pin-bg: #f8efdc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 18px;
+    }
+    .who { display: flex; gap: 14px; align-items: center; }
+    .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #ddd; flex: none; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .bio { margin: 0; color: var(--muted); max-width: 46em; }
+    .live {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-size: 14px;
+      color: var(--green);
+      font-weight: 650;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(14, 122, 67, 0.45);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 8px rgba(14, 122, 67, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(14, 122, 67, 0); }
+    }
+    .stats {
+      display: flex; gap: 18px; margin: 16px 0 8px;
+      color: var(--muted); font-size: 14px;
+    }
+    .stats b { color: var(--ink); font-weight: 650; }
+    .bar {
+      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin: 14px 0 22px; font-size: 13px; color: var(--muted);
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+    .filters button, .filters select {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px;
+    }
+    .filters button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filters label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .filters input[type="date"] {
+      border: 1px solid var(--line); background: var(--card); border-radius: 8px;
+      padding: 4px 8px; font: inherit; color: var(--ink);
+    }
+    .count { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    .feed { display: flex; flex-direction: column; gap: 14px; }
+    article {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px 14px;
+    }
+    article.pinned { background: var(--pin-bg); }
+    .meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    time { font-size: 13px; color: var(--muted); }
+    .pin {
+      font-size: 12px; color: var(--pin); font-weight: 700;
+      border: 1px solid #e6d3aa; border-radius: 999px; padding: 1px 8px;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+    .tag {
+      font-size: 12px; background: #f6f3ee; border-radius: 999px;
+      padding: 2px 8px; color: #3f3a33;
+    }
+    .tag.up { background: #fdecea; color: var(--red); font-weight: 600; }
+    .tag.down { background: #e8f5ee; color: var(--green); font-weight: 600; }
+    .tag .q { opacity: 0.9; margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .quotes {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px 10px;
+      margin: 0 0 18px;
+    }
+    .quotes-head {
+      display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .quotes-head strong { color: var(--ink); font-size: 14px; }
+    .quotes-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quote-chip {
+      font-size: 13px; border-radius: 10px; padding: 6px 10px; background: #f6f3ee;
+      border: 1px solid var(--line); min-width: 9.5em;
+    }
+    .quote-chip.up { border-color: #f0c5c0; background: #fff6f5; color: var(--red); }
+    .quote-chip.down { border-color: #b9dcc8; background: #f4fbf7; color: var(--green); }
+    .quote-chip .name { font-weight: 650; margin-right: 6px; }
+    .quote-chip .num { font-variant-numeric: tabular-nums; }
+    .summary { margin: 0; font-size: 16px; }
+    .post-body { margin-top: 12px; }
+    .raw-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 650; }
+    .raw {
+      margin: 0 0 14px; white-space: pre-wrap; color: #3f3a33;
+      font-size: 14px; line-height: 1.65;
+    }
+    .shots {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--line);
+    }
+    .shots:empty { display: none; padding: 0; border: 0; }
+    .shot-btn {
+      display: block; padding: 0; border: 1px solid var(--line);
+      border-radius: 10px; background: #f6f3ee; cursor: zoom-in;
+      overflow: hidden; line-height: 0;
+    }
+    .shot-btn img {
+      display: block; width: auto; height: auto;
+      max-width: min(220px, 42vw); max-height: 200px;
+      object-fit: contain;
+    }
+    .shot-btn:hover { border-color: #c9bfb0; box-shadow: 0 2px 8px rgba(28, 25, 21, 0.08); }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(20, 18, 15, 0.82);
+      cursor: zoom-out;
+    }
+    .lightbox[hidden] { display: none; }
+    .lightbox img {
+      max-width: min(96vw, 900px); max-height: 92vh;
+      border-radius: 12px; object-fit: contain; cursor: default;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    }
+    .lightbox-close {
+      position: fixed; top: 16px; right: 20px;
+      border: 0; border-radius: 999px; padding: 8px 14px;
+      font: inherit; font-size: 14px; cursor: pointer;
+      background: rgba(255, 253, 248, 0.95); color: var(--ink);
+    }
+    footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
+    a { color: inherit; }
+    .empty { color: var(--muted); }
+    .pager {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+      margin: 20px 0 8px; min-height: 36px;
+    }
+    .pager[hidden] { display: none; }
+    .pager button {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    .pager button:hover:not(:disabled) { border-color: var(--ink); }
+    .pager button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .pager .pager-info { font-size: 13px; color: var(--muted); margin: 0 4px; }
+    .track-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px 10px;
+      margin: 0 0 18px;
+    }
+    .track-panel h2 {
+      margin: 0 0 6px; font-size: 15px; font-weight: 700;
+    }
+    .track-note { margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .track-summary {
+      display: flex; flex-wrap: wrap; gap: 10px 16px;
+      font-size: 13px; color: var(--muted); margin-bottom: 10px;
+    }
+    .track-summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .track-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .track-table th, .track-table td {
+      text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums; vertical-align: top;
+    }
+    .track-table th { color: var(--muted); font-weight: 600; }
+    .track-table .up, .track-summary .up, .sig-row .up { color: var(--red); }
+    .track-table .down, .track-summary .down, .sig-row .down { color: var(--green); }
+    .sig-box {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line);
+    }
+    .sig-box .sig-title {
+      font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: 650;
+    }
+    .sig-row {
+      display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline;
+      font-size: 12px; margin: 0 0 6px; font-variant-numeric: tabular-nums;
+    }
+    .sig-row .act {
+      font-weight: 700; color: var(--ink);
+      background: #f6f3ee; border-radius: 999px; padding: 1px 8px;
+    }
+    .sig-row .label {
+      border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted);
+    }
+    .tabs {
+      display: flex; gap: 8px; margin: 0 0 18px; flex-wrap: wrap;
+    }
+    .tabs button {
+      border: 1px solid var(--line); background: var(--card); color: var(--ink);
+      border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 14px;
+      font-weight: 650; cursor: pointer;
+    }
+    .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .view[hidden] { display: none !important; }
+    .etf-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px; margin: 0 0 16px;
+    }
+    .etf-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .etf-card.up { border-color: #f0c5c0; background: #fff6f5; }
+    .etf-card.down { border-color: #b9dcc8; background: #f4fbf7; }
+    .etf-card .code { font-size: 12px; color: var(--muted); }
+    .etf-card .title { font-size: 15px; font-weight: 700; margin: 2px 0 8px; }
+    .etf-card .price {
+      font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1;
+    }
+    .etf-card .price.up { color: var(--red); }
+    .etf-card .price.down { color: var(--green); }
+    .etf-card .meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px;
+      font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .etf-card .badge {
+      display: inline-block; font-size: 11px; border-radius: 999px;
+      padding: 1px 8px; border: 1px solid var(--line); margin-left: 6px;
+    }
+    .etf-panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; margin: 0 0 16px;
+    }
+    .etf-panel h2 { margin: 0 0 8px; font-size: 15px; }
+    .etf-panel .hint { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .etf-tip {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; margin: 0 0 16px;
+    }
+    .etf-tip.now-go { border-color: #b9dcc8; background: #f4fbf7; }
+    .etf-tip.now-wait { border-color: #e6d3aa; background: #f8efdc; }
+    .etf-tip.now-stop { border-color: #f0c5c0; background: #fff6f5; }
+    .etf-tip h2 { margin: 0 0 8px; font-size: 15px; }
+    .etf-tip .now-line {
+      font-size: 16px; font-weight: 700; margin: 0 0 8px; line-height: 1.35;
+    }
+    .etf-tip .detail { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .etf-tip .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .etf-tip .chip {
+      font-size: 12px; border-radius: 999px; padding: 3px 10px;
+      background: #fff; border: 1px solid var(--line); color: var(--ink);
+    }
+    .etf-tip .chip.em { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .etf-tip .t-btn {
+      font-size: 12px; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+      background: #fff; border: 1px solid var(--ink); color: var(--ink);
+    }
+    .etf-tip .t-btn.on { background: var(--ink); color: #fff; }
+    .etf-panel summary { cursor: pointer; font-size: 15px; }
+    .t-notes h3 { font-size: 14px; margin: 14px 0 6px; }
+    .t-notes ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+    .etf-sched { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .etf-sched th, .etf-sched td {
+      text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    .etf-sched th { color: var(--muted); font-weight: 600; }
+    .etf-sched tr.active td { background: rgba(28, 25, 21, 0.06); font-weight: 650; }
+    .etf-sched .tag-go { color: var(--green); font-weight: 700; }
+    .etf-sched .tag-wait { color: var(--pin); font-weight: 700; }
+    .etf-sched .tag-stop { color: var(--red); font-weight: 700; }
+    .k-card {
+      background: #f6f3ee; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    }
+    .k-card.can { border-color: #b9dcc8; background: #f4fbf7; }
+    .k-card.care { border-color: #e6d3aa; background: #f8efdc; }
+    .k-card.no { border-color: #f0c5c0; background: #fff6f5; }
+    .k-card .k-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .k-card .k-code { font-size: 13px; font-weight: 700; }
+    .k-card .k-verdict { font-size: 14px; font-weight: 800; }
+    .k-card .k-side { margin: 6px 0; font-size: 18px; font-weight: 800; }
+    .k-card .k-reason { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .k-card .k-bands {
+      margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.55;
+    }
+    .k-card .k-bands .buy { color: var(--red); font-weight: 700; }
+    .k-card .k-bands .sell { color: var(--green); font-weight: 700; }
+    .k-card .k-stats {
+      display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px;
+      font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+    }
+    .etf-sched { display: none; }
+    .wk-h { font-size: 14px; margin: 14px 0 6px; }
+    .wk-scroll { overflow-x: auto; }
+    .wk-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .wk-table th, .wk-table td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    .wk-table th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+    .wk-table td.nowrap { white-space: nowrap; }
+    .wk-table tr.today td { background: rgba(28, 25, 21, 0.06); }
+    .wk-table a { color: inherit; }
+    .wk-table .muted { color: var(--muted); }
+    .wk-days { display: grid; gap: 8px; }
+    .wk-day { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 13px; line-height: 1.6; }
+    .wk-day.today { background: rgba(28, 25, 21, 0.06); }
+    .wk-day .d { font-weight: 700; }
+    .wk-day ul { margin: 2px 0 0; padding-left: 18px; }
+    .wk-day .hist, .wk-day .muted { color: var(--muted); font-size: 12px; }
+    .wk-day a { color: inherit; }
+    .id-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+    .id-tabs button {
+      font-size: 12px; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+      border: 1px solid var(--ink); background: #fff; color: var(--ink);
+    }
+    .id-tabs button.on { background: var(--ink); color: #fff; }
+    .id-chart {
+      border: 1px solid var(--line); border-radius: 10px; background: #fff;
+      padding: 8px 4px 4px; height: 280px;
+    }
+    .id-chart .id-chart-box { width: 100%; height: 100%; }
+    .id-chart .hint { margin: 12px 10px; }
+    .id-ampm { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="who">
+            <img class="avatar" id="avatar" alt="" />
+            <div>
+              <h1 id="name">加载中</h1>
+              <p class="bio" id="bio"></p>
+            </div>
+          </div>
+      </div>
+      <div class="live"><span class="dot"></span><span id="status">监控中</span></div>
+    </header>
+    <nav class="tabs" id="main-tabs" aria-label="主功能">
+      <button type="button" data-view="posts" class="active">帖子观察</button>
+      <button type="button" data-view="etf">ETF做T</button>
+    </nav>
+
+    <div class="view" id="view-posts">
+      <div class="stats" id="stats"></div>
+      <div class="bar">
+        <span id="check"></span>
+        <span id="note"></span>
+      </div>
+      <section class="quotes" id="quotes-panel" hidden>
+        <div class="quotes-head">
+          <strong>帖内个股行情</strong>
+          <span id="quote-time">—</span>
+          <span id="quote-hint" style="width:100%;font-size:12px;color:var(--muted);font-weight:normal">来源：东方财富推送价，与同花顺/券商可能有 1～2 个价位差，盘中会随成交跳动，仅供参考。</span>
+        </div>
+        <div class="quotes-grid" id="quotes-grid"></div>
+      </section>
+      <section class="track-panel" id="track-panel" hidden>
+        <h2>跟帖盈亏跟踪</h2>
+        <p class="track-note" id="track-note"></p>
+        <div class="track-summary" id="track-summary"></div>
+        <div style="overflow-x:auto">
+          <table class="track-table" id="track-table">
+            <thead>
+              <tr>
+                <th>发帖</th>
+                <th>动作</th>
+                <th>标的</th>
+                <th>基准</th>
+                <th>冲高</th>
+                <th>回撤</th>
+                <th>当日/现价</th>
+                <th>T+1收</th>
+                <th>路径</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <div class="filters" id="filters">
+        <button type="button" data-preset="all" class="active">全部</button>
+        <button type="button" data-preset="today">今天</button>
+        <button type="button" data-preset="7">近 7 天</button>
+        <button type="button" data-preset="30">近 30 天</button>
+        <label>从 <input type="date" id="from" /></label>
+        <label>到 <input type="date" id="to" /></label>
+      </div>
+      <p class="count" id="count"></p>
+      <div class="feed" id="feed"></div>
+      <nav class="pager" id="pager" hidden aria-label="帖子分页"></nav>
+    </div>
+
+    <div class="view" id="view-etf" hidden>
+      <p class="hint" id="etf-quote-time" style="margin:0 0 12px;font-size:12px;color:var(--muted)">行情加载中…</p>
+      <div class="etf-grid" id="etf-quote-grid"></div>
+
+      <section class="etf-tip now-wait" id="etf-t-buy">
+        <h2>510300 正T · 买入提示（开盘价下方 0.3×近10日振幅）</h2>
+        <p class="now-line" id="t-buy-now">计算中…</p>
+        <p class="detail" id="t-buy-detail"></p>
+        <div class="chips" id="t-buy-chips"></div>
+        <p class="detail" id="t-buy-ctx"></p>
+        <button type="button" class="t-btn" id="t-alert-btn">开启提醒（声音+通知）</button>
+        <p class="detail" style="margin:8px 0 0;font-size:12px">规则来自近6周5分钟K回测：21次，胜率约76%，平均每次 +0.15%，最差 −1.31%，不保证盈利。放量、期货、权重股是经验参考，没有单独回测。</p>
+      </section>
+
+      <section class="etf-tip now-wait" id="etf-s-sell">
+        <h2>513310 倒T · 卖出提示（只做开盘跳空超过 ±2% 的日子）</h2>
+        <p class="now-line" id="s-sell-now">计算中…</p>
+        <p class="detail" id="s-sell-detail"></p>
+        <div class="chips" id="s-sell-chips"></div>
+        <p class="detail" id="s-sell-ctx"></p>
+        <button type="button" class="t-btn" id="s-alert-btn">开启提醒（声音+通知）</button>
+        <p class="detail" style="margin:8px 0 0;font-size:12px" id="s-sell-note">需要先有 513310 底仓（先卖后买）。日K回测（开盘卖出，涨 1 倍振幅止损，收盘买回，扣万1手续费）：近一年跳空超过 ±2% 的 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%；上市以来 145 天，胜率 54%，平均 +0.62%。近70天的30分钟K只有 +0.19%，最近偏弱。不做正T：近6周14次，胜率21%。溢价 ≥10% 或事件日只卖一半，这条是风控规则，没有回测过。不保证盈利。</p>
+      </section>
+
+      <section class="etf-panel" id="etf-week">
+        <h2>未来一周 · 计划与每日复盘</h2>
+        <p class="hint">这里不预测每天是涨还是跌，没有方法能保证这种判断每次都对。这里只放能核实的内容：已公布的事件日程、这类事件日过去的真实表现（附次数），以及每天收盘后的真实涨跌和做T规则结果。</p>
+        <h3 class="wk-h">接下来的交易日</h3>
+        <p class="hint" id="wk-normal"></p>
+        <div class="wk-days" id="wk-plan"></div>
+        <h3 class="wk-h">最近 5 个交易日复盘（真实数据）</h3>
+        <div class="wk-scroll"><table class="wk-table" id="wk-review"></table></div>
+        <p class="hint" id="wk-stats" style="margin-top:8px"></p>
+      </section>
+
+      <section class="etf-panel" id="etf-intraday">
+        <h2>日内走势 · 未来半小时预估和半小时规律</h2>
+        <p class="hint">「未来半小时」给的是按历史算出的涨跌幅度范围；方向只在逐日检验证明有用时才给，都附命中率。下面两张图是历史上真实发生过的半小时涨跌，以及今天的实际走势。</p>
+        <div class="id-tabs" id="id-tabs">
+          <button type="button" data-code="510300" class="on">510300 沪深300</button>
+          <button type="button" data-code="513310">513310 中韩半导体</button>
+        </div>
+        <h3 class="wk-h">未来半小时 · 预估</h3>
+        <div class="wk-day" id="id-next"></div>
+        <p class="hint" id="id-next-note" style="margin-top:6px"></p>
+        <h3 class="wk-h">今天的走势 vs 历史正常范围</h3>
+        <div class="id-chart" id="id-today"></div>
+        <p class="hint" id="id-today-note" style="margin-top:6px"></p>
+        <h3 class="wk-h">历史上每个半小时的涨跌</h3>
+        <div class="id-chart" id="id-bars"></div>
+        <p class="hint" id="id-bars-note" style="margin-top:6px"></p>
+        <h3 class="wk-h">上午和下午</h3>
+        <ul class="id-ampm" id="id-ampm"></ul>
+        <p class="hint" id="id-src" style="margin-top:8px"></p>
+      </section>
+
+      <details class="etf-panel t-notes" id="etf-t-notes">
+        <summary><b>做T规则和依据（点开看）</b></summary>
+        <h3>510300 沪深300ETF：只做正T（先买后卖）</h3>
+        <ul>
+          <li>3年里 52% 的交易日收盘高于开盘，盘中平均 +0.09%；近6周做倒T平均每次 −0.13%。</li>
+          <li>开盘价下方 0.3×近10日振幅挂买，买到后上方同样距离卖出旧仓，跌 1 倍振幅止损，14:55 前恢复仓位。近6周 21 次，胜率 76%，平均每次 +0.15%，最差 −1.31%。</li>
+          <li>当天最低点常出在开盘半小时（约三成）和 14:00 以后（25%～30%）；10:30～11:00 偏弱，11:00～11:30 偏强。</li>
+          <li>前几大持仓（2026-06-30）：中际旭创 4.71%、宁德时代 3.52%、新易盛 2.87%、贵州茅台 2.50%。AI 硬件占比高，近2年开盘跳空和前一晚费城半导体指数涨跌的相关系数是 0.52。</li>
+        </ul>
+        <h3>513310 中韩半导体ETF：只做倒T（先卖后买），只在跳空超过 ±2% 的日子做</h3>
+        <ul>
+          <li>开盘后第一个小时内卖出一份，涨到开盘价上方 1 倍近10日振幅就止损买回，否则 14:55 前买回。日K回测：近一年 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%。</li>
+          <li>为什么不挂高一点再卖：大跳空的日子多数开盘后就往下走，"开盘价上方 0.3×振幅挂卖"在近70天里只成交 16 次，平均 −0.41%。</li>
+          <li>涨幅几乎都在隔夜：近一年隔夜平均每天 +0.67%，盘中平均每天 −0.40%。</li>
+          <li>近一年高开 ≥2% 的 65 天，收盘高于开盘的只有 35%，盘中平均 −0.99%；低开 ≥2% 的 37 天，盘中平均 −0.62%；高开 0.5%～2% 的 56 天，盘中平均 +0.16%，倒T吃亏。</li>
+          <li>当天最高点有 56%～72% 出现在 9:30～10:30；14:30 韩国收盘后最弱，近70天 14:30～15:00 平均 −0.36%。</li>
+          <li>SK海力士 15.80%、三星电子 12.46%（2026-06-30），和韩国市场同步最紧（相关系数 0.74～0.75）；美股半导体主要影响开盘跳空。</li>
+          <li>溢价：近60天收盘溢价 1.8%～11.1%，中位数 6.0%。溢价过高会停牌，7月30日和12月15日上午都停过。</li>
+        </ul>
+        <h3>两只共用的风控</h3>
+        <ul>
+          <li>两只近120天的日涨跌相关系数是 0.82，同一天都触发时，只做一只，或者两只都减半。</li>
+          <li>每只每天只做一次，14:55 前恢复仓位，不补仓。</li>
+          <li>每做 20 次看一次台账，扣完手续费后平均每次是负的就停。</li>
+          <li>以上来自历史数据，样本有限，不保证盈利，不构成投资建议。</li>
+        </ul>
+      </details>
+
+      <section class="etf-tip now-wait" id="etf-tip">
+        <h2>近月高低 · 波段位置参考（主做 510300，不是做T信号）</h2>
+        <p class="now-line" id="etf-tip-now">计算中…</p>
+        <p class="detail" id="etf-tip-detail"></p>
+        <div class="chips" id="etf-tip-chips"></div>
+      </section>
+
+      <section class="etf-panel" id="etf-k-panel">
+        <h2>两只 ETF 买卖带</h2>
+        <p class="hint" id="etf-k-summary">正在拉取近约22个交易日真实日K…</p>
+        <div class="etf-grid" id="etf-k-grid"></div>
+        <p class="hint" id="etf-k-note" style="margin-top:8px"></p>
+      </section>
+    </div>
+
+    <footer id="foot"></footer>
+  </div>
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="查看大图">
+    <button type="button" class="lightbox-close" id="lightbox-close">关闭</button>
+    <img id="lightbox-img" alt="帖子配图大图" />
+  </div>
+  <script>
+    const feed = document.getElementById("feed");
+    const countEl = document.getElementById("count");
+    const pagerEl = document.getElementById("pager");
+    const PAGE_SIZE = 10;
+    let allPosts = [];
+    let preset = "all";
+    let currentPage = 1;
+    /** @type {{updated_at?: string, note?: string, summary?: object, signals?: object[]}} */
+    let signalData = { signals: [] };
+    /** @type {Record<string, object[]>} */
+    let signalsByPost = {};
+    let quoteStocks = {};
+    let quoteMeta = {};
+    let quoteLoadSeq = 0;
+    let quoteLoading = false;
+    /** @type {"eastmoney-live"|"tencent-live"|"api"|null} */
+    let quoteSourceMode = null;
+    let liveFailStreak = 0;
+
+    const ETF_META = {
+      "510300": { name: "沪深300ETF华泰柏瑞", t0: false },
+      "513310": { name: "中韩半导体ETF华泰柏瑞", t0: true },
+    };
+    const ETF_CODES = Object.keys(ETF_META);
+    let currentView = "posts";
+    /** @type {{updated_at?: string, summary?: string, note?: string, items?: object[]}|null} */
+    let etfKAdvice = null;
+    let etfKLoading = false;
+
+    // 510300 正T 买入提示：开盘价下方 0.3×近10日振幅挂买，上方同样距离挂卖旧仓，
+    // 跌 1 倍振幅止损，14:30 后不开新仓，14:55 前恢复仓位，一天一次
+    const T_CODE = "510300";
+    const T_K = 0.3;
+    const T_LAST_ENTRY = "14:30";
+    // 510300 前几大持仓（2026-06-30，TradingView）：AI 硬件领头
+    const T_WEIGHTS = [
+      { secid: "0.300308", code: "300308", name: "旭创" },
+      { secid: "0.300750", code: "300750", name: "宁德" },
+      { secid: "0.300502", code: "300502", name: "新易盛" },
+      { secid: "1.600519", code: "600519", name: "茅台" },
+    ];
+    // 513310 倒T：只在开盘跳空超过 ±2% 的日子做；开盘后第一个小时内卖出一份，涨到开盘价上方 1 倍
+    // 近10日振幅就止损买回，否则 14:55 前买回；不做正T。日K回测：近一年 102 天，胜率 58%，平均 +0.80%
+    const S_CODE = "513310";
+    const S_GAP = 0.02;
+    const S_SELL_END = "10:30"; // 开盘后第一个小时内卖出
+    const S_PREM_HALF = 10; // 实时溢价 ≥ 10% 只卖一半：12-15 停牌前一天收盘溢价 10.2%，近60天收盘溢价 1.8%～11.1%
+    const S_EVENTS = { "2026-12-18": "美光财报（12-17 美股盘后）后的第一个交易日" };
+    const sCtx = { amp: null, ampDate: "", ampTry: 0, prem: null, nav: null, status: "", soxx: null, premAt: 0 };
+    let tCanBuy = false;
+    let sCanSell = false;
+    const tCtx = { ifq: null, ifHist: [], weights: [], bars: null, ctxAt: 0, barsAt: 0, amp: null, ampDate: "", ampTry: 0 };
+    let tAlertOn = lsGet("t510300_alert_on") === "1";
+    let tAudio = null;
+    let tTitleSaved = null;
+
+    function fmtPct(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      const sign = v > 0 ? "+" : "";
+      return sign + v.toFixed(2) + "%";
+    }
+
+    function pctClass(v) {
+      if (v == null || Number.isNaN(v)) return "";
+      if (v > 0) return "up";
+      if (v < 0) return "down";
+      return "";
+    }
+
+    function indexSignals(data) {
+      signalData = data || { signals: [] };
+      signalsByPost = {};
+      for (const s of signalData.signals || []) {
+        const id = String(s.post_id || "");
+        if (!id) continue;
+        (signalsByPost[id] || (signalsByPost[id] = [])).push(s);
+      }
+      renderTrackPanel();
+    }
+
+    function renderTrackPanel() {
+      const panel = document.getElementById("track-panel");
+      const signals = signalData.signals || [];
+      if (!signals.length) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      document.getElementById("track-note").textContent =
+        (signalData.note || "") + (signalData.updated_at ? ` 更新于 ${signalData.updated_at}` : "");
+      const sum = signalData.summary || {};
+      document.getElementById("track-summary").innerHTML = [
+        `<span>硬信号 <b>${sum.signal_count ?? signals.length}</b></span>`,
+        sum.t1_win_rate != null ? `<span>T+1胜率 <b>${sum.t1_win_rate}%</b>（${sum.t1_sample} 样本）</span>` : `<span>T+1胜率 <b>—</b></span>`,
+        sum.avg_max_up != null ? `<span>平均冲高 <b class="up">${fmtPct(sum.avg_max_up)}</b></span>` : "",
+        sum.avg_max_down != null ? `<span>平均回撤 <b class="down">${fmtPct(sum.avg_max_down)}</b></span>` : "",
+      ].filter(Boolean).join("");
+      const tbody = document.querySelector("#track-table tbody");
+      tbody.innerHTML = signals.map((s) => {
+        const m = s.metrics || {};
+        const dayOrLive = m.live_pct != null ? m.live_pct : m.day_close_pct;
+        return `<tr>
+          <td>${s.post_date || ""} ${s.post_time || ""}</td>
+          <td>${s.action || ""}</td>
+          <td>${s.name || s.code}</td>
+          <td title="${s.baseline_rule || ""}">${s.baseline_price != null ? Number(s.baseline_price).toFixed(2) : "—"}</td>
+          <td class="${pctClass(m.max_up_pct)}">${fmtPct(m.max_up_pct)}</td>
+          <td class="${pctClass(m.max_down_pct)}">${fmtPct(m.max_down_pct)}</td>
+          <td class="${pctClass(dayOrLive)}">${fmtPct(dayOrLive)}</td>
+          <td class="${pctClass(m.t1_close_pct)}">${fmtPct(m.t1_close_pct)}</td>
+          <td>${s.path_label || (s.error ? "行情暂缺" : "—")}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function signalBoxHtml(postId) {
+      const list = signalsByPost[String(postId)] || [];
+      if (!list.length) return "";
+      const rows = list.map((s) => {
+        const m = s.metrics || {};
+        const dayOrLive = m.live_pct != null ? m.live_pct : m.day_close_pct;
+        return `<div class="sig-row">
+          <span class="act">${s.action}</span>
+          <strong>${s.name || s.code}</strong>
+          <span>基准 ${s.baseline_price != null ? Number(s.baseline_price).toFixed(2) : "—"}（${s.baseline_rule || "—"}）</span>
+          <span class="${pctClass(m.max_up_pct)}">冲高 ${fmtPct(m.max_up_pct)}</span>
+          <span class="${pctClass(m.max_down_pct)}">回撤 ${fmtPct(m.max_down_pct)}</span>
+          <span class="${pctClass(dayOrLive)}">现/收 ${fmtPct(dayOrLive)}</span>
+          <span class="${pctClass(m.t1_close_pct)}">T+1 ${fmtPct(m.t1_close_pct)}</span>
+          <span class="label">${s.path_label || "—"}</span>
+        </div>`;
+      }).join("");
+      return `<div class="sig-box"><p class="sig-title">跟帖跟踪（仅买/加/切等硬信号）</p>${rows}</div>`;
+    }
+
+    function quoteSuffix(code) {
+      const q = quoteStocks[code];
+      if (!q || q.price == null) return "";
+      return `<span class="q">${q.price.toFixed(2)} ${fmtPct(q.change_pct)}</span>`;
+    }
+
+    function tagClass(code) {
+      const q = quoteStocks[code];
+      if (!q || q.change_pct == null) return "tag";
+      if (q.change_pct > 0) return "tag up";
+      if (q.change_pct < 0) return "tag down";
+      return "tag";
+    }
+
+    function renderQuotePanel() {
+      const panel = document.getElementById("quotes-panel");
+      const grid = document.getElementById("quotes-grid");
+      const codes = Object.keys(quoteStocks);
+      if (!codes.length) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const sorted = codes.slice().sort((a, b) => {
+        const pa = Math.abs(quoteStocks[a].change_pct || 0);
+        const pb = Math.abs(quoteStocks[b].change_pct || 0);
+        return pb - pa;
+      });
+      grid.innerHTML = sorted.map((code) => {
+        const q = quoteStocks[code];
+        const cls = q.change_pct > 0 ? "up" : q.change_pct < 0 ? "down" : "";
+        const price = q.price != null ? q.price.toFixed(2) : "—";
+        return `<div class="quote-chip ${cls}"><span class="name">${q.name || code}</span><span class="num">${price} ${fmtPct(q.change_pct)}</span></div>`;
+      }).join("");
+      const when = quoteMeta.updated_at || "";
+      const sess = quoteMeta.market_session ? "盘中" : "休市";
+      const mode =
+        quoteMeta.source === "eastmoney-live" ? " · 浏览器直连"
+        : quoteMeta.source === "tencent-live" ? " · 腾讯行情"
+        : quoteMeta.source === "api" ? " · 本机服务"
+        : quoteMeta.source === "tencent" ? " · 本机·腾讯"
+        : quoteMeta.source === "eastmoney" ? " · 本机·东财"
+        : "";
+      const age = quoteAgeSec();
+      let lag = "";
+      if (age != null && age > 20) lag = age >= 60 ? ` · 延迟约${Math.round(age / 60)}分钟` : ` · 延迟${age}秒`;
+      document.getElementById("quote-time").textContent = when ? `${when} · ${sess}${mode}${lag}` : sess + mode + lag;
+    }
+
+    function quoteAgeSec() {
+      if (!quoteMeta.updated_at) return null;
+      const m = quoteMeta.updated_at.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+      if (!m) return null;
+      const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      return Math.floor((Date.now() - t.getTime()) / 1000);
+    }
+
+    function quoteTimeMs(s) {
+      if (!s) return 0;
+      const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/);
+      if (!m) return 0;
+      return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime();
+    }
+
+    function applyQuotePayload(data, source, seq) {
+      if (seq != null && seq !== quoteLoadSeq) return;
+      const src = source || data.source || "live";
+      // 禁止 quotes.json 等本地快照覆盖实时价
+      if (src === "file") return;
+      const incoming = data.stocks || {};
+      if (!Object.keys(incoming).length) return;
+      quoteStocks = incoming;
+      quoteMeta = { ...data, source: src };
+      renderQuotePanel();
+      renderEtfQuotes();
+      renderCards();
+    }
+
+    function qqSymbol(code) {
+      const c = String(code).padStart(6, "0");
+      if (/^[569]/.test(c)) return "sh" + c;
+      if (/^[48]/.test(c) || c.startsWith("92")) return "bj" + c;
+      return "sz" + c;
+    }
+
+    const EM_URL = "https://push2.eastmoney.com/api/qt/ulist.np/get";
+
+    function eastmoneySecid(code) {
+      const c = String(code).padStart(6, "0");
+      return /^[569]/.test(c) ? `1.${c}` : `0.${c}`;
+    }
+
+    function collectStockCodes() {
+      const map = new Map();
+      for (const post of allPosts) {
+        for (const s of post.stocks || []) {
+          const code = String(s.code || "").trim();
+          if (/^\d{6}$/.test(code)) map.set(code, s.name || "");
+        }
+      }
+      for (const code of ETF_CODES) {
+        map.set(code, ETF_META[code].name);
+      }
+      return map;
+    }
+
+    function isMarketSessionNow() {
+      const now = new Date();
+      const day = now.getDay();
+      if (day === 0 || day === 6) return false;
+      const t = now.getHours() * 60 + now.getMinutes();
+      return (t >= 9 * 60 + 15 && t <= 11 * 60 + 30) || (t >= 13 * 60 && t <= 15 * 60);
+    }
+
+    function formatLocalTime() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function parseEastmoneyRows(payload, codeMap) {
+      const stocks = {};
+      for (const row of payload?.data?.diff || []) {
+        const code = String(row.f12).padStart(6, "0");
+        const price = Number(row.f2);
+        if (!Number.isFinite(price)) continue;
+        const open = Number(row.f17);
+        const prev = Number(row.f18);
+        const hasOpen = Number.isFinite(open) && open > 0; // 未成交/停牌时开盘价为 0
+        let open_pct = null;
+        if (hasOpen && Number.isFinite(prev) && prev > 0) {
+          open_pct = ((open - prev) / prev) * 100;
+        }
+        stocks[code] = {
+          name: row.f14 || codeMap.get(code) || code,
+          price,
+          change_pct: Number(row.f3),
+          change_amt: Number(row.f4),
+          open: hasOpen ? open : null,
+          prev_close: Number.isFinite(prev) ? prev : null,
+          open_pct,
+        };
+      }
+      return stocks;
+    }
+
+    function fetchEastmoneyJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const fn = "__em_" + Math.random().toString(36).slice(2, 9);
+        const sep = url.includes("?") ? "&" : "?";
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { cleanup(); reject(new Error("jsonp timeout")); }, 12000);
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[fn];
+          script.remove();
+        }
+        window[fn] = (data) => { cleanup(); resolve(data); };
+        script.onerror = () => { cleanup(); reject(new Error("jsonp error")); };
+        script.src = url + sep + "cb=" + fn;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchQuotesLive(seq) {
+      const codeMap = collectStockCodes();
+      if (!codeMap.size) return false;
+      const secids = [...codeMap.keys()].map(eastmoneySecid).join(",");
+      const url = `${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3,f4,f17,f18&secids=${encodeURIComponent(secids)}`;
+      let payload = null;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) payload = await res.json();
+      } catch (_) { /* CORS 等：改 JSONP */ }
+      if (!payload) {
+        try {
+          payload = await fetchEastmoneyJsonp(url);
+        } catch (_) {
+          return false;
+        }
+      }
+      const stocks = parseEastmoneyRows(payload, codeMap);
+      if (!Object.keys(stocks).length) return false;
+      applyQuotePayload({
+        updated_at: formatLocalTime(),
+        market_session: isMarketSessionNow(),
+        stocks,
+      }, "eastmoney-live", seq);
+      return true;
+    }
+
+    function fetchTencentScript(symbols) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timer = setTimeout(() => { cleanup(); reject(new Error("tencent timeout")); }, 12000);
+        function cleanup() {
+          clearTimeout(timer);
+          script.remove();
+        }
+        script.charset = "gbk";
+        script.onload = () => { cleanup(); resolve(); };
+        script.onerror = () => { cleanup(); reject(new Error("tencent error")); };
+        script.src = "https://qt.gtimg.cn/q=" + symbols.join(",") + "&_=" + Date.now();
+        document.head.appendChild(script);
+      });
+    }
+
+    function parseTencentGlobals(codeMap) {
+      const stocks = {};
+      for (const code of codeMap.keys()) {
+        const key = "v_" + qqSymbol(code);
+        const raw = window[key];
+        if (typeof raw !== "string" || !raw) continue;
+        const parts = raw.split("~");
+        const price = Number(parts[3]);
+        if (!Number.isFinite(price) || price <= 0) continue;
+        let change_pct = Number(parts[32]);
+        let change_amt = Number(parts[31]);
+        const prev = Number(parts[4]);
+        if (!Number.isFinite(change_pct) && Number.isFinite(prev) && prev > 0) {
+          change_amt = price - prev;
+          change_pct = (change_amt / prev) * 100;
+        }
+        const open = Number(parts[5]);
+        const hasOpen = Number.isFinite(open) && open > 0; // 未成交/停牌时开盘价为 0
+        let open_pct = null;
+        if (hasOpen && Number.isFinite(prev) && prev > 0) {
+          open_pct = ((open - prev) / prev) * 100;
+        }
+        stocks[code] = {
+          name: parts[1] || codeMap.get(code) || code,
+          price,
+          change_pct: Number.isFinite(change_pct) ? change_pct : 0,
+          change_amt: Number.isFinite(change_amt) ? change_amt : 0,
+          open: hasOpen ? open : null,
+          prev_close: Number.isFinite(prev) ? prev : null,
+          open_pct,
+        };
+        try { delete window[key]; } catch (_) { window[key] = undefined; }
+      }
+      return stocks;
+    }
+
+    async function fetchQuotesTencent(seq) {
+      const codeMap = collectStockCodes();
+      if (!codeMap.size) return false;
+      const symbols = [...codeMap.keys()].map(qqSymbol);
+      try {
+        // 分批，避免 URL 过长
+        for (let i = 0; i < symbols.length; i += 60) {
+          await fetchTencentScript(symbols.slice(i, i + 60));
+        }
+      } catch (_) {
+        return false;
+      }
+      const stocks = parseTencentGlobals(codeMap);
+      if (!Object.keys(stocks).length) return false;
+      applyQuotePayload({
+        updated_at: formatLocalTime(),
+        market_session: isMarketSessionNow(),
+        stocks,
+      }, "tencent-live", seq);
+      return true;
+    }
+
+    async function fetchQuotesFromServer(seq) {
+      const res = await fetch("/api/quotes?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || data.error || !data.stocks || !Object.keys(data.stocks).length) return false;
+      const src = data.source === "tencent" || data.source === "eastmoney" ? data.source : "api";
+      applyQuotePayload(data, src, seq);
+      return true;
+    }
+
+    function ymd(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxClose = document.getElementById("lightbox-close");
+
+    function openLightbox(src) {
+      lightboxImg.src = src;
+      lightbox.hidden = false;
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.src = "";
+      document.body.style.overflow = "";
+    }
+
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightboxImg.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
+    });
+
+    function visiblePosts() {
+      const today = ymd(new Date());
+      const fromInput = document.getElementById("from").value;
+      const toInput = document.getElementById("to").value;
+      return allPosts.filter((post) => {
+        if (!post.date) return preset === "all" && !fromInput && !toInput;
+        if (fromInput && post.date < fromInput) return false;
+        if (toInput && post.date > toInput) return false;
+        if (fromInput || toInput) return true;
+        if (preset === "today") return post.date === today;
+        if (preset === "7" || preset === "30") {
+          const start = new Date();
+          start.setDate(start.getDate() - Number(preset) + 1);
+          return post.date >= ymd(start) && post.date <= today;
+        }
+        return true;
+      });
+    }
+
+    function renderPager(total, page, pages) {
+      if (total <= PAGE_SIZE) {
+        pagerEl.hidden = true;
+        pagerEl.innerHTML = "";
+        return;
+      }
+      pagerEl.hidden = false;
+      const parts = [];
+      parts.push(`<button type="button" data-page="prev" ${page <= 1 ? "disabled" : ""}>上一页</button>`);
+      const windowSize = 5;
+      let start = Math.max(1, page - Math.floor(windowSize / 2));
+      let end = Math.min(pages, start + windowSize - 1);
+      start = Math.max(1, end - windowSize + 1);
+      if (start > 1) {
+        parts.push(`<button type="button" data-page="1">1</button>`);
+        if (start > 2) parts.push(`<span class="pager-info">…</span>`);
+      }
+      for (let i = start; i <= end; i++) {
+        parts.push(`<button type="button" data-page="${i}" class="${i === page ? "active" : ""}">${i}</button>`);
+      }
+      if (end < pages) {
+        if (end < pages - 1) parts.push(`<span class="pager-info">…</span>`);
+        parts.push(`<button type="button" data-page="${pages}">${pages}</button>`);
+      }
+      parts.push(`<span class="pager-info">${page} / ${pages} 页</span>`);
+      parts.push(`<button type="button" data-page="next" ${page >= pages ? "disabled" : ""}>下一页</button>`);
+      pagerEl.innerHTML = parts.join("");
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderCards();
+      const top = feed.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+
+    function renderCards() {
+      const posts = visiblePosts();
+      const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+      if (currentPage > pages) currentPage = pages;
+      if (currentPage < 1) currentPage = 1;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pagePosts = posts.slice(start, start + PAGE_SIZE);
+      const shown = pagePosts.length;
+      countEl.textContent = posts.length
+        ? `显示第 ${start + 1}–${start + shown} 条，共 ${posts.length} / ${allPosts.length} 条`
+        : `显示 0 / ${allPosts.length} 条`;
+      feed.innerHTML = posts.length ? "" : `<p class="empty">这个时间范围内没有帖子。</p>`;
+      for (const post of pagePosts) {
+        const card = document.createElement("article");
+        if (post.pinned) card.className = "pinned";
+        const tags = (post.stocks || []).map((s) => `<span class="${tagClass(s.code)}">${s.name} ${s.code}${quoteSuffix(s.code)}</span>`).join("");
+        card.innerHTML = `
+          <div class="meta">
+            <time></time>
+            ${post.pinned ? `<span class="pin">置顶</span>` : ""}
+          </div>
+          <div class="tags">${tags}</div>
+          <p class="summary"></p>
+          <div class="post-body">
+            <p class="raw-label">原文</p>
+            <p class="raw"></p>
+            <div class="shots"></div>
+          </div>
+          ${signalBoxHtml(post.id)}`;
+        card.querySelector("time").textContent = post.date ? post.date + "  " + post.time : post.time;
+        card.querySelector(".summary").textContent = post.summary || "";
+        card.querySelector(".raw").textContent = post.text || "";
+        const shots = card.querySelector(".shots");
+        for (const src of post.images || []) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "shot-btn";
+          btn.title = "点击在当前页放大";
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = "帖子配图";
+          img.loading = "lazy";
+          btn.appendChild(img);
+          btn.addEventListener("click", () => openLightbox(src));
+          shots.appendChild(btn);
+        }
+        feed.appendChild(card);
+      }
+      renderPager(posts.length, currentPage, pages);
+    }
+
+    function render(data) {
+      const b = data.blogger;
+      const m = data.monitor;
+      document.getElementById("name").textContent = b.name;
+      document.getElementById("bio").textContent = b.bio;
+      const avatar = document.getElementById("avatar");
+      if (b.avatar) { avatar.src = b.avatar; avatar.alt = b.name; }
+      document.getElementById("status").textContent = m.status || "监控中";
+      document.getElementById("stats").innerHTML =
+        `<span>粉丝 <b>${b.fans}</b></span><span>关注 <b>${b.following}</b></span><span>勋章 <b>${b.medals}</b></span><span>IP <b>${b.location}</b></span>`;
+      document.getElementById("check").textContent = "上次检查 " + (m.last_check || "—");
+      document.getElementById("note").textContent = m.note || "";
+      const sec = m.interval_seconds || (m.interval_minutes ? m.interval_minutes * 60 : 30);
+      document.getElementById("foot").innerHTML =
+        `公开主页：<a href="${b.page}" target="_blank" rel="noreferrer">${b.page}</a>。帖子约每 ${sec} 秒检查；行情约每 15 秒刷新。可切到「ETF做T」看近月高低买卖提醒。不构成投资建议。`;
+      allPosts = data.posts || [];
+      renderCards();
+    }
+
+    document.getElementById("filters").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      preset = button.dataset.preset;
+      document.getElementById("from").value = "";
+      document.getElementById("to").value = "";
+      currentPage = 1;
+      for (const item of document.querySelectorAll(".filters button")) item.classList.toggle("active", item === button);
+      renderCards();
+    });
+    for (const id of ["from", "to"]) {
+      document.getElementById(id).addEventListener("change", () => {
+        preset = "custom";
+        currentPage = 1;
+        for (const item of document.querySelectorAll(".filters button")) item.classList.remove("active");
+        renderCards();
+      });
+    }
+    pagerEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-page]");
+      if (!button || button.disabled) return;
+      const posts = visiblePosts();
+      const pages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+      const key = button.dataset.page;
+      if (key === "prev") goToPage(Math.max(1, currentPage - 1));
+      else if (key === "next") goToPage(Math.min(pages, currentPage + 1));
+      else goToPage(Number(key) || 1);
+    });
+
+    async function loadSignals() {
+      try {
+        const res = await fetch("signals.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        indexSignals(await res.json());
+        renderCards();
+      } catch (_) { /* 静态页无文件时忽略 */ }
+    }
+
+    function openBucket(openPct) {
+      if (openPct == null || Number.isNaN(Number(openPct))) return "未知";
+      const v = Number(openPct);
+      if (v > 0.5) return "高开";
+      if (v < -0.5) return "低开";
+      return "常态";
+    }
+
+    function analyzeKlinesLocal(code, klines, livePrice) {
+      const meta = ETF_META[code] || { name: code, t0: false };
+      if (!klines || klines.length < 8) {
+        return { code, name: meta.name, t0: meta.t0, alert: "无数据", verdict: "无数据", side: "观望", reason: "日K不足", stats: {} };
+      }
+      const window = klines.length >= 22 ? klines.slice(-22) : klines.slice();
+      const last10 = window.slice(-10);
+      const month_low = Math.min(...window.map((k) => k.low));
+      const month_high = Math.max(...window.map((k) => k.high));
+      const last10_low = Math.min(...last10.map((k) => k.low));
+      const last10_high = Math.max(...last10.map((k) => k.high));
+      let span = month_high - month_low;
+      if (span <= 0) span = month_high * 0.01 || 0.01;
+      const buy_from = Math.round(month_low * 1000) / 1000;
+      const buy_to = Math.round((month_low + span * 0.28) * 1000) / 1000;
+      const sell_from = Math.round((month_high - span * 0.28) * 1000) / 1000;
+      const sell_to = Math.round(month_high * 1000) / 1000;
+      const today = window[window.length - 1];
+      const prev = window[window.length - 2];
+      const price = livePrice > 0 ? livePrice : today.close;
+      let open_pct = null;
+      if (prev && prev.close) open_pct = Math.round(((today.open - prev.close) / prev.close) * 10000) / 100;
+      const pos_pct = Math.round(((price - month_low) / span) * 1000) / 10;
+      let alert, side, verdict, reason;
+      if (price <= buy_to) {
+        alert = "买入提醒";
+        side = "买入";
+        verdict = "靠近近月低位";
+        reason = `现价 ${price.toFixed(3)} 落在买入带 ${buy_from.toFixed(3)}～${buy_to.toFixed(3)}（近${window.length}日低 ${month_low.toFixed(3)}）。可考虑低吸/正T。`;
+      } else if (price >= sell_from) {
+        alert = "卖出提醒";
+        side = "卖出";
+        verdict = "靠近近月高位";
+        reason = `现价 ${price.toFixed(3)} 落在卖出带 ${sell_from.toFixed(3)}～${sell_to.toFixed(3)}（近${window.length}日高 ${month_high.toFixed(3)}）。可考虑高抛/倒T。`;
+      } else {
+        alert = "观望";
+        side = "观望";
+        verdict = "位于区间中部";
+        reason = `现价 ${price.toFixed(3)} 在中间地带（位置约 ${pos_pct}%）。等回落到 ${buy_to.toFixed(3)} 以下再偏买，或涨到 ${sell_from.toFixed(3)} 以上再偏卖。`;
+      }
+      const ampInfo = calcAmp10(klines);
+      const closes = window.map((k) => k.close);
+      let trend_20_pct = null;
+      if (closes.length >= 2 && closes[0]) {
+        trend_20_pct = Math.round(((closes[closes.length - 1] - closes[0]) / closes[0]) * 10000) / 100;
+      }
+      return {
+        code,
+        name: meta.name,
+        t0: !!meta.t0,
+        role: code === "510300" ? "主做" : "辅做",
+        alert,
+        verdict,
+        side,
+        reason,
+        price: Math.round(price * 1000) / 1000,
+        open_pct,
+        buy_from,
+        buy_to,
+        sell_from,
+        sell_to,
+        month_low: Math.round(month_low * 1000) / 1000,
+        month_high: Math.round(month_high * 1000) / 1000,
+        last10_low: Math.round(last10_low * 1000) / 1000,
+        last10_high: Math.round(last10_high * 1000) / 1000,
+        pos_pct,
+        amp10: ampInfo.amp10,
+        prev_day_change_pct: ampInfo.prevChg,
+        today: {
+          date: today.date,
+          open: today.open,
+          close: today.close,
+          high: today.high,
+          low: today.low,
+          amplitude: today.amplitude,
+          change_pct: today.change_pct,
+        },
+        stats: { days: window.length, trend_20_pct, span: Math.round(span * 1000) / 1000 },
+      };
+    }
+
+    function parseEmKlines(payload) {
+      const rows = payload?.data?.klines || [];
+      return rows.map((line) => {
+        const p = String(line).split(",");
+        return {
+          date: p[0],
+          open: Number(p[1]),
+          close: Number(p[2]),
+          high: Number(p[3]),
+          low: Number(p[4]),
+          amplitude: Number(p[7]),
+          change_pct: Number(p[8]),
+        };
+      }).filter((k) => Number.isFinite(k.open) && Number.isFinite(k.close));
+    }
+
+    async function fetchEmDailyKlines(code, limit) {
+      const url =
+        `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(eastmoneySecid(code))}` +
+        `&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61` +
+        `&klt=101&fqt=1&end=20500101&lmt=${limit || 25}`;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) return parseEmKlines(await res.json());
+      } catch (_) { /* try jsonp */ }
+      try {
+        const payload = await fetchEastmoneyJsonp(url);
+        return parseEmKlines(payload);
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function withLivePrice(item) {
+      if (!item || !item.code) return item;
+      const q = quoteStocks[item.code];
+      if (!q || q.price == null || !(item.month_low != null && item.month_high != null)) return item;
+      const price = Number(q.price);
+      const span = item.month_high - item.month_low || 0.01;
+      const pos_pct = Math.round(((price - item.month_low) / span) * 1000) / 10;
+      let alert, side, verdict, reason;
+      if (price <= item.buy_to) {
+        alert = "买入提醒";
+        side = "买入";
+        verdict = "靠近近月低位";
+        reason = `现价 ${price.toFixed(3)} 落在买入带 ${item.buy_from}～${item.buy_to}（近月低 ${item.month_low}）。可考虑低吸/正T。`;
+      } else if (price >= item.sell_from) {
+        alert = "卖出提醒";
+        side = "卖出";
+        verdict = "靠近近月高位";
+        reason = `现价 ${price.toFixed(3)} 落在卖出带 ${item.sell_from}～${item.sell_to}（近月高 ${item.month_high}）。可考虑高抛/倒T。`;
+      } else {
+        alert = "观望";
+        side = "观望";
+        verdict = "位于区间中部";
+        reason = `现价 ${price.toFixed(3)} 在中间地带（位置约 ${pos_pct}%）。等回落到 ${item.buy_to} 以下再偏买，或涨到 ${item.sell_from} 以上再偏卖。`;
+      }
+      return { ...item, price, pos_pct, alert, side, verdict, reason };
+    }
+
+    function adviceLooksValid(data) {
+      const items = (data && data.items) || [];
+      if (!items.length) return false;
+      return items.some((it) => it && it.month_low != null && it.buy_from != null && it.alert && it.alert !== "无数据");
+    }
+
+    async function buildKAdviceLive() {
+      const items = [];
+      for (const code of ETF_CODES) {
+        const klines = await fetchEmDailyKlines(code, 25);
+        const live = quoteStocks[code] && quoteStocks[code].price;
+        items.push(analyzeKlinesLocal(code, klines, live));
+      }
+      if (!adviceLooksValid({ items })) return null;
+      const primary = items.find((x) => x.code === "510300");
+      let summary = "暂无结论";
+      if (primary && primary.alert) {
+        summary = `主做510300：${primary.alert}（现价 ${primary.price}，买 ${primary.buy_from}～${primary.buy_to} / 卖 ${primary.sell_from}～${primary.sell_to}）`;
+      }
+      return {
+        updated_at: formatLocalTime(),
+        note: "浏览器直连东财近约22日真实日K划买卖带；仅供个人笔记，不构成投资建议。",
+        summary,
+        items,
+      };
+    }
+
+    async function loadKAdviceFromFile() {
+      const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!adviceLooksValid(data)) return null;
+      data.note = (data.note || "") + "（线上静态快照；现价仍用实时行情重算提醒）";
+      return data;
+    }
+
+    function renderEtfKAdvice() {
+      const grid = document.getElementById("etf-k-grid");
+      const sumEl = document.getElementById("etf-k-summary");
+      const noteEl = document.getElementById("etf-k-note");
+      if (!grid) return;
+      if (!etfKAdvice || !(etfKAdvice.items || []).length) {
+        sumEl.textContent = etfKLoading ? "正在拉取近约22个交易日真实日K…" : "日K结论暂不可用";
+        grid.innerHTML = "";
+        noteEl.textContent = "";
+        return;
+      }
+      const items = (etfKAdvice.items || []).map(withLivePrice);
+      const primary = items.find((x) => x.code === "510300");
+      sumEl.textContent = primary && primary.alert
+        ? `主做510300：${primary.alert}（现价 ${primary.price}，买 ${primary.buy_from}～${primary.buy_to} / 卖 ${primary.sell_from}～${primary.sell_to}）`
+        : (etfKAdvice.summary || "");
+      noteEl.textContent =
+        (etfKAdvice.note || "") + (etfKAdvice.updated_at ? ` 更新于 ${etfKAdvice.updated_at}` : "");
+      grid.innerHTML = items.map((it) => {
+        const cls = it.alert === "买入提醒" ? "can" : it.alert === "卖出提醒" ? "no" : it.alert === "观望" ? "care" : "no";
+        const st = it.stats || {};
+        return `<div class="k-card ${cls}">
+          <div class="k-head">
+            <span class="k-code">${it.code} · ${it.role || ""} · ${it.t0 ? "真T+0" : "T+1底仓T"}</span>
+            <span class="k-verdict">${it.alert || "—"}</span>
+          </div>
+          <div class="k-side">${it.alert || "—"} · 现价 ${it.price != null ? Number(it.price).toFixed(3) : "—"}</div>
+          <p class="k-reason">${it.reason || ""}</p>
+          <div class="k-bands">
+            <div><span class="buy">买入带 ${it.buy_from != null ? it.buy_from + "～" + it.buy_to : "—"}</span></div>
+            <div><span class="sell">卖出带 ${it.sell_from != null ? it.sell_from + "～" + it.sell_to : "—"}</span></div>
+          </div>
+          <div class="k-stats">
+            <span>近月低 ${it.month_low != null ? it.month_low : "—"}</span>
+            <span>近月高 ${it.month_high != null ? it.month_high : "—"}</span>
+            <span>近10日 ${it.last10_low != null ? it.last10_low + "～" + it.last10_high : "—"}</span>
+            <span>位置 ${it.pos_pct != null ? it.pos_pct + "%" : "—"}</span>
+            <span>样本 ${st.days != null ? st.days + "日" : "—"}</span>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loadEtfKAdvice() {
+      if (etfKLoading) return;
+      etfKLoading = true;
+      renderEtfKAdvice();
+      try {
+        try {
+          const res = await fetch("/api/etf-k-advice?t=" + Date.now(), { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (!data.error && adviceLooksValid(data)) {
+              etfKAdvice = data;
+              renderEtfKAdvice();
+              renderEtfTip();
+              return;
+            }
+          }
+        } catch (_) { /* static */ }
+        // GitHub Pages 无 /api，且浏览器直连东财日K常被 CORS/超时拦住；先用静态快照立刻出数
+        try {
+          const fileData = await loadKAdviceFromFile();
+          if (fileData) {
+            etfKAdvice = fileData;
+            renderEtfKAdvice();
+            renderEtfTip();
+          }
+        } catch (_) { /* ignore */ }
+        try {
+          const live = await buildKAdviceLive();
+          if (live) {
+            etfKAdvice = live;
+            renderEtfKAdvice();
+            renderEtfTip();
+            return;
+          }
+        } catch (_) { /* keep file snapshot if any */ }
+        if (!adviceLooksValid(etfKAdvice)) {
+          etfKAdvice = null;
+          renderEtfKAdvice();
+          renderEtfTip();
+        }
+      } finally {
+        etfKLoading = false;
+        renderEtfKAdvice();
+        renderEtfTip();
+      }
+    }
+
+    function buildEtfTip() {
+      const raw = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === "510300")) || null;
+      const k300 = raw && raw.month_low != null ? withLivePrice(raw) : null;
+      let tone = "now-wait";
+      let headline = etfKLoading ? "正在计算近月高低买卖带…" : "日K暂不可用，请稍后刷新";
+      let detail = "拉取真实日K后，现价靠近低位会提示买入，靠近高位会提示卖出。";
+      const chips = [];
+      if (k300 && k300.alert && k300.alert !== "无数据" && Number.isFinite(Number(k300.price))) {
+        const px = Number(k300.price).toFixed(3);
+        if (k300.alert === "买入提醒") {
+          tone = "now-go";
+          headline = `买入提醒 · 现价 ${px}`;
+        } else if (k300.alert === "卖出提醒") {
+          tone = "now-stop";
+          headline = `卖出提醒 · 现价 ${px}`;
+        } else {
+          tone = "now-wait";
+          headline = `观望 · 现价 ${px}（区间中部）`;
+        }
+        detail = k300.reason || "";
+        chips.push(
+          { text: k300.alert, em: true },
+          { text: `买入带 ${k300.buy_from}～${k300.buy_to}` },
+          { text: `卖出带 ${k300.sell_from}～${k300.sell_to}` },
+          { text: `近月 ${k300.month_low}～${k300.month_high}` },
+          { text: `位置 ${k300.pos_pct != null ? k300.pos_pct + "%" : "—"}` },
+        );
+      }
+      return { tone, headline, detail, chips };
+    }
+
+    function renderEtfTip() {
+      const box = document.getElementById("etf-tip");
+      if (!box) return;
+      const tip = buildEtfTip();
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("etf-tip-now").textContent = tip.headline;
+      document.getElementById("etf-tip-detail").textContent = tip.detail;
+      document.getElementById("etf-tip-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+      renderTBuyTip();
+      renderSSellTip();
+    }
+
+    // ===== 510300 正T 买入提示 =====
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { /* 隐私模式等 */ } }
+    function round3(x) { return Math.round(x * 1000) / 1000; }
+    function hmOf(d) { return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+    function isWeekdayOf(d) { const w = d.getDay(); return w >= 1 && w <= 5; }
+    function tradingNow(d) {
+      const now = d || new Date();
+      const hm = hmOf(now);
+      return isWeekdayOf(now) && ((hm >= "09:30" && hm < "11:30") || (hm >= "13:00" && hm < "15:00"));
+    }
+
+    /** 近10个已收盘交易日振幅中位数（%）和上一交易日涨跌（%）；今天的K线不算 */
+    function calcAmp10(klines, now) {
+      const d = now || new Date();
+      if (!klines || !klines.length) return { amp10: null, prevChg: null };
+      const closed = klines[klines.length - 1].date === ymd(d) ? klines.slice(0, -1) : klines;
+      const amps = closed.slice(-10).map((k) => Number(k.amplitude)).filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+      let amp10 = null;
+      if (amps.length) {
+        const mid = Math.floor(amps.length / 2);
+        amp10 = amps.length % 2 ? amps[mid] : Math.round(((amps[mid - 1] + amps[mid]) / 2) * 100) / 100;
+      }
+      const ref = closed[closed.length - 1];
+      const prevChg = ref && Number.isFinite(Number(ref.change_pct)) ? Number(ref.change_pct) : null;
+      return { amp10, prevChg };
+    }
+
+    /** 股指期货当月合约（第三个周五到期，过了到期日用下月），如 IF2612 */
+    function ifContractCode(d) {
+      let y = d.getFullYear();
+      let m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      const thirdFri = 1 + ((5 - firstDow + 7) % 7) + 14;
+      if (d.getDate() > thirdFri) {
+        m += 1;
+        if (m > 11) { m = 0; y += 1; }
+      }
+      return `IF${String(y).slice(2)}${String(m + 1).padStart(2, "0")}`;
+    }
+
+    async function fetchEmJson(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (res.ok) return await res.json();
+      } catch (_) { /* CORS：改 JSONP */ }
+      return fetchEastmoneyJsonp(url);
+    }
+
+    /** 参考项：期货当月合约 + 4 只权重股 */
+    async function refreshTContext(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - tCtx.ctxAt < 15000) return;
+      tCtx.ctxAt = nowMs;
+      const ifCode = ifContractCode(new Date());
+      const secids = [`220.${ifCode}`, "100.KS11", ...T_WEIGHTS.map((w) => w.secid)].join(",");
+      try {
+        const payload = await fetchEmJson(`${EM_URL}?fltt=2&invt=2&fields=f12,f14,f2,f3&secids=${encodeURIComponent(secids)}`);
+        const weights = [];
+        for (const r of payload?.data?.diff || []) {
+          const price = Number(r.f2);
+          const pct = Number(r.f3);
+          if (!Number.isFinite(price) || price <= 0) continue;
+          if (String(r.f12) === "KS11") {
+            tCtx.kospi = Number.isFinite(pct) ? pct : null; // 韩国 KOSPI，513310 参考
+          } else if (String(r.f12) === ifCode) {
+            tCtx.ifq = { code: ifCode, price, pct: Number.isFinite(pct) ? pct : null };
+            tCtx.ifHist.push({ t: nowMs, price });
+            tCtx.ifHist = tCtx.ifHist.filter((x) => nowMs - x.t <= 5 * 60 * 1000);
+          } else {
+            const idx = T_WEIGHTS.findIndex((x) => x.code === String(r.f12));
+            if (idx >= 0) weights.push({ name: T_WEIGHTS[idx].name, pct: Number.isFinite(pct) ? pct : null, idx });
+          }
+        }
+        if (weights.length) tCtx.weights = weights.sort((a, b) => a.idx - b.idx);
+      } catch (_) { /* 参考项，拉不到不影响主信号 */ }
+    }
+
+    /** 当天 5 分钟K：算均价和放量下跌 */
+    async function refreshTBars(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - tCtx.barsAt < 60000) return;
+      tCtx.barsAt = nowMs;
+      const url =
+        `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=1.${T_CODE}` +
+        `&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=5&fqt=0&end=20500101&lmt=60`;
+      try {
+        const payload = await fetchEmJson(url);
+        const today = ymd(new Date());
+        tCtx.bars = (payload?.data?.klines || []).map((line) => {
+          const p = String(line).split(",");
+          return { date: p[0].slice(0, 10), t: p[0].slice(11, 16), o: +p[1], c: +p[2], h: +p[3], l: +p[4], v: +p[5], a: +p[6] };
+        }).filter((b) => b.date === today && Number.isFinite(b.c) && Number.isFinite(b.v));
+      } catch (_) { /* 量能参考，拉不到就不判断 */ }
+    }
+
+    /** 浏览器自己拉日K算当天的近10日振幅（每天一次，失败 2 分钟后再试） */
+    async function refreshTAmp() {
+      const today = ymd(new Date());
+      if (tCtx.ampDate === today) return;
+      if (Date.now() - tCtx.ampTry < 120000) return;
+      tCtx.ampTry = Date.now();
+      try {
+        const info = calcAmp10(await fetchEmDailyKlines(T_CODE, 15));
+        if (info.amp10 != null) {
+          tCtx.amp = info;
+          tCtx.ampDate = today;
+          return;
+        }
+      } catch (_) { /* 下面用静态快照兜底 */ }
+      // 日K拉不到时，用 etf_k_advice.json 快照里的 amp10（只认今天之前收盘的数据）
+      try {
+        const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const it = ((await res.json()).items || []).find((x) => x.code === T_CODE);
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+          tCtx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
+          tCtx.ampDate = today;
+        }
+      } catch (_) { /* 再用 /api 返回的 amp10 兜底 */ }
+    }
+
+    function refreshTAll(force) {
+      return Promise.all([refreshTContext(force), refreshTBars(force), refreshTAmp(), refreshSQuote(force), refreshSAmp()])
+        .catch(() => {})
+        .finally(() => {
+          renderTBuyTip();
+          renderSSellTip();
+        });
+    }
+
+    function tBarStats(bars, now) {
+      if (!bars || !bars.length) return null;
+      const hm = hmOf(now);
+      let ca = 0;
+      let cv = 0;
+      for (const b of bars) { ca += b.a; cv += b.v; }
+      const lastC = bars[bars.length - 1].c;
+      let vwap = null;
+      if (cv > 0 && lastC > 0) {
+        const raw = ca / cv; // 东财：成交额(元) / 成交量(手) = 价格 × 100
+        vwap = raw / Math.pow(10, Math.round(Math.log10(raw / lastC)));
+      }
+      const done = bars.filter((b) => b.t <= hm);
+      const live = bars.find((b) => b.t > hm) || null;
+      const base = done.slice(1); // 第一根含集合竞价量，不算进均量
+      const avgV = base.length >= 3 ? base.reduce((s, b) => s + b.v, 0) / base.length : null;
+      const dumpBar = (b) => !!(b && avgV && b.v > 1.5 * avgV && b.c < b.o);
+      return { vwap, avgV, dump: dumpBar(done[done.length - 1]) || dumpBar(live) };
+    }
+
+    function ifMove3m(nowMs) {
+      const hist = tCtx.ifHist.filter((x) => nowMs - x.t <= 3 * 60 * 1000);
+      if (hist.length < 2 || hist[hist.length - 1].t - hist[0].t < 60 * 1000) return null;
+      return (hist[hist.length - 1].price / hist[0].price - 1) * 100;
+    }
+
+    function tWindowNote(hm) {
+      if (hm < "10:00") return "开盘半小时：近半年约 3 成交易日的最低点出在这段。";
+      if (hm >= "10:30" && hm < "11:00") return "10:30～11:00 是偏弱时段，适合挂买。";
+      if (hm >= "11:00" && hm < "11:30") return "11:00～11:30 偏强，更适合卖，不急着买。";
+      if (hm >= "14:00") return "14:00 以后也常出当天最低点。";
+      return "";
+    }
+
+    function computeTBuy(now) {
+      const d = now || new Date();
+      const hm = hmOf(d);
+      const today = ymd(d);
+      const out = { tone: "now-wait", headline: "", detail: "", chips: [], ctx: "", canBuy: false, alertText: "" };
+      const adv = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === T_CODE)) || null;
+      let amp10 = null;
+      let prevChg = null;
+      if (tCtx.amp && tCtx.ampDate === today) {
+        amp10 = tCtx.amp.amp10;
+        prevChg = tCtx.amp.prevChg;
+      } else if (adv && Number(adv.amp10) > 0) {
+        amp10 = Number(adv.amp10);
+        prevChg = adv.prev_day_change_pct != null ? Number(adv.prev_day_change_pct) : null;
+      }
+      if (!(amp10 > 0)) {
+        out.headline = "正在获取近10日振幅…";
+        out.detail = "需要 510300 最近的日K，拿到后自动算出今天的挂买价、挂卖价和止损价。";
+        return out;
+      }
+      const amp = amp10 / 100;
+      const q = quoteStocks[T_CODE] || {};
+      const open = Number(q.open);
+      const price = Number(q.price);
+      const weekday = isWeekdayOf(d);
+      out.chips.push({ text: `近10日振幅 ${amp10.toFixed(2)}%` });
+      if (!(open > 0)) {
+        out.headline = weekday && hm >= "09:30" && hm < "15:00"
+          ? "510300 今天还没有成交（可能停牌），先不做"
+          : "还没开盘：开盘后自动算出今天的挂单价";
+        out.detail = `规则：开盘价下方 ${(T_K * amp10).toFixed(2)}% 挂买，买到后上方同样距离挂卖旧仓，跌 ${amp10.toFixed(2)}% 止损，14:55 前恢复仓位。`;
+        return out;
+      }
+      const buy = round3(open * (1 - T_K * amp));
+      const sell = round3(buy * (1 + T_K * amp));
+      const stop = round3(buy * (1 - amp));
+      out.chips.unshift(
+        { text: `挂买 ${buy.toFixed(3)}`, em: true },
+        { text: `挂卖 ${sell.toFixed(3)}` },
+        { text: `止损 ${stop.toFixed(3)}` },
+        { text: "14:55 前恢复仓位" },
+      );
+      const bs = tBarStats(tCtx.bars, d);
+      const move = ifMove3m(d.getTime());
+      const ctx = [];
+      if (bs && bs.vwap) ctx.push(`均价 ${bs.vwap.toFixed(3)}`);
+      if (tCtx.ifq) ctx.push(`期货${tCtx.ifq.code} ${fmtPct(tCtx.ifq.pct)}${move != null ? `（3分钟 ${fmtPct(move)}）` : ""}`);
+      if (tCtx.weights.length) ctx.push("权重股 " + tCtx.weights.map((w) => `${w.name}${fmtPct(w.pct)}`).join(" "));
+      if (prevChg != null && prevChg <= -1) ctx.push(`昨天跌 ${prevChg.toFixed(2)}%：3年里大跌次日日内平均 +0.20%，正T更顺`);
+      out.ctx = ctx.length ? "参考：" + ctx.join(" · ") : "";
+      const fired = lsGet("t510300_alert_" + today);
+      const afterBuy = fired
+        ? `今天 ${fired} 已提示过买入。买了的话：挂 ${sell.toFixed(3)} 卖出同样数量旧仓，跌到 ${stop.toFixed(3)} 止损，14:55 前没卖掉就按市价卖。`
+        : "";
+      const pxTxt = price > 0 ? price.toFixed(3) : "—";
+      const levels = `买 ${buy.toFixed(3)} / 卖 ${sell.toFixed(3)} / 止损 ${stop.toFixed(3)}`;
+
+      if (!weekday || hm >= "15:00") {
+        out.headline = `休市 · 今天的挂单价：${levels}`;
+        out.detail = afterBuy || "下一个交易日按新的开盘价重新计算。";
+        return out;
+      }
+      if (hm < "09:30") {
+        out.headline = `开盘前 · 按集合竞价算的挂单价：${levels}`;
+        out.detail = "9:30 开盘后按正式开盘价确认。";
+        return out;
+      }
+      if (hm >= "11:30" && hm < "13:00") {
+        out.headline = `午休 · 现价 ${pxTxt}，挂买价 ${buy.toFixed(3)}`;
+        out.detail = afterBuy || "13:00 开盘后继续盯。";
+        return out;
+      }
+      if (hm >= "14:50") {
+        out.tone = "now-stop";
+        out.headline = "14:50 了：今天买过的话，14:55 前按市价卖出同样数量旧仓，恢复仓位";
+        out.detail = afterBuy || "今天没买就不做了。";
+        return out;
+      }
+      if (hm > T_LAST_ENTRY) {
+        out.headline = `14:30 后不开新仓 · 现价 ${pxTxt}`;
+        out.detail = afterBuy || "已经买了的：等挂卖价成交，或 14:55 前恢复仓位。";
+        return out;
+      }
+      if (price > 0 && price <= buy) {
+        const waits = [];
+        if (bs && bs.dump) waits.push("5分钟K放量下跌");
+        if (move != null && move <= -0.2) waits.push(`期货3分钟急跌 ${fmtPct(move)}`);
+        if (waits.length) {
+          out.headline = `到挂买价 ${buy.toFixed(3)}，但${waits.join("、")}，先等企稳`;
+          out.detail = "等一两根5分钟K不再放量下跌、期货止跌再买。" + (afterBuy ? " " + afterBuy : "");
+          return out;
+        }
+        out.tone = "now-go";
+        out.canBuy = true;
+        out.headline = `可以买入 · 现价 ${pxTxt} ≤ 挂买价 ${buy.toFixed(3)}`;
+        out.detail = `买入后马上挂 ${sell.toFixed(3)} 卖出同样数量旧仓；跌到 ${stop.toFixed(3)} 止损；14:55 前没卖掉就按市价卖，恢复仓位。今天只做这一次。`;
+        out.alertText = `现价 ${pxTxt}，挂买 ${buy.toFixed(3)}，挂卖 ${sell.toFixed(3)}，止损 ${stop.toFixed(3)}`;
+        return out;
+      }
+      const gap = price > 0 ? (price / buy - 1) * 100 : null;
+      out.headline = `等待 · 现价 ${pxTxt}，离挂买价 ${buy.toFixed(3)} 还差 ${gap != null ? gap.toFixed(2) + "%" : "—"}`;
+      out.detail = afterBuy || `可以直接挂 ${buy.toFixed(3)} 的买单或条件单。${tWindowNote(hm)}`;
+      return out;
+    }
+
+    function tInitAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!tAudio && Ctx) tAudio = new Ctx();
+        if (tAudio && tAudio.state === "suspended") tAudio.resume();
+      } catch (_) { /* ignore */ }
+    }
+
+    function tBeep() {
+      if (!tAudio) return;
+      try {
+        const o = tAudio.createOscillator();
+        const g = tAudio.createGain();
+        o.frequency.value = 880;
+        g.gain.value = 0.15;
+        o.connect(g);
+        g.connect(tAudio.destination);
+        o.start();
+        o.stop(tAudio.currentTime + 0.5);
+      } catch (_) { /* ignore */ }
+    }
+
+    /** 每天只提醒一次：声音 + 系统通知（需先点「开启提醒」） */
+    function tFireAlert(text) {
+      const key = "t510300_alert_" + ymd(new Date());
+      if (lsGet(key)) return;
+      lsSet(key, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") {
+          new Notification("510300 可以买入（正T）", { body: text });
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    function renderTBuyTip() {
+      const box = document.getElementById("etf-t-buy");
+      if (!box) return;
+      const tip = computeTBuy(new Date());
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("t-buy-now").textContent = tip.headline;
+      document.getElementById("t-buy-detail").textContent = tip.detail;
+      document.getElementById("t-buy-ctx").textContent = tip.ctx;
+      document.getElementById("t-buy-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+      syncAlertButtons();
+      tCanBuy = tip.canBuy;
+      applyTTitle();
+      if (tip.canBuy) tFireAlert(tip.alertText);
+      const now = new Date();
+      if (lsGet("t510300_alert_" + ymd(now)) && tradingNow(now) && hmOf(now) >= "14:50") {
+        tRemindOnce(T_CODE, "14:55 前按市价卖出同样数量的 510300 旧仓，恢复仓位。");
+      }
+    }
+
+    document.getElementById("t-alert-btn")?.addEventListener("click", toggleTAlert);
+    document.getElementById("s-alert-btn")?.addEventListener("click", toggleTAlert);
+    // 浏览器要用户点过页面才允许出声：提醒开着时，任意一次点击都把声音初始化好
+    document.addEventListener("click", () => { if (tAlertOn) tInitAudio(); });
+
+    // ===== 两张卡片共用：提醒开关、网页标题、14:50 收尾提醒 =====
+    function syncAlertButtons() {
+      for (const id of ["t-alert-btn", "s-alert-btn"]) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        btn.textContent = tAlertOn ? "提醒已开（点一下关闭）" : "开启提醒（声音+通知）";
+        btn.classList.toggle("on", tAlertOn);
+      }
+    }
+
+    function toggleTAlert() {
+      tAlertOn = !tAlertOn;
+      lsSet("t510300_alert_on", tAlertOn ? "1" : "0");
+      if (tAlertOn) {
+        tInitAudio();
+        tBeep();
+        try {
+          if (window.Notification && Notification.permission === "default") Notification.requestPermission();
+        } catch (_) { /* ignore */ }
+      }
+      renderTBuyTip();
+      renderSSellTip();
+    }
+
+    function applyTTitle() {
+      const parts = [];
+      if (tCanBuy) parts.push(`【可买】510300 ${Number(quoteStocks[T_CODE]?.price || 0).toFixed(3)}`);
+      if (sCanSell) parts.push(`【可卖】513310 ${Number(quoteStocks[S_CODE]?.price || 0).toFixed(3)}`);
+      if (parts.length) {
+        if (tTitleSaved == null) tTitleSaved = document.title;
+        document.title = parts.join(" ");
+      } else if (tTitleSaved != null) {
+        document.title = tTitleSaved;
+        tTitleSaved = null;
+      }
+    }
+
+    /** 每天只响一次的提醒（声音 + 系统通知） */
+    function tNotifyOnce(key, title, text) {
+      const k = `${key}_${ymd(new Date())}`;
+      if (lsGet(k)) return;
+      lsSet(k, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") new Notification(title, { body: text });
+      } catch (_) { /* ignore */ }
+    }
+
+    /** 当天提示过开仓的，14:50 再响一次，提醒 14:55 前恢复仓位 */
+    function tRemindOnce(code, text) {
+      tNotifyOnce(`t${code}_remind`, `${code} 收尾提醒`, text);
+    }
+
+    /** 近10日振幅：先自己拉日K，拉不到用 etf_k_advice.json 快照（只认今天之前收盘的数据） */
+    async function refreshAmpFor(code, ctx) {
+      const today = ymd(new Date());
+      if (ctx.ampDate === today) return;
+      if (Date.now() - ctx.ampTry < 120000) return;
+      ctx.ampTry = Date.now();
+      try {
+        const info = calcAmp10(await fetchEmDailyKlines(code, 15));
+        if (info.amp10 != null) {
+          ctx.amp = info;
+          ctx.ampDate = today;
+          return;
+        }
+      } catch (_) { /* 下面用静态快照兜底 */ }
+      try {
+        const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const it = ((await res.json()).items || []).find((x) => x.code === code);
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+          ctx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
+          ctx.ampDate = today;
+        }
+      } catch (_) { /* 再用 /api 返回的 amp10 兜底 */ }
+    }
+
+    function refreshSAmp() { return refreshAmpFor(S_CODE, sCtx); }
+
+    /** 513310 实时溢价和参考净值（腾讯行情第 78、79 个字段）、停牌标记，美股半导体ETF（SOXX）上个交易日涨跌 */
+    async function refreshSQuote(force) {
+      const nowMs = Date.now();
+      if (!force && nowMs - sCtx.premAt < 20000) return;
+      sCtx.premAt = nowMs;
+      try {
+        await fetchTencentScript(["sh" + S_CODE, "usSOXX"]);
+        const p = String(window["v_sh" + S_CODE] || "").split("~");
+        if (p.length > 78) {
+          const prem = Number(p[77]);
+          const nav = Number(p[78]);
+          sCtx.prem = Number.isFinite(prem) && nav > 0 ? prem : null;
+          sCtx.nav = nav > 0 ? nav : null;
+          sCtx.status = p[40] || "";
+        }
+        const u = String(window.v_usSOXX || "").split("~");
+        if (u.length > 32 && Number.isFinite(Number(u[32]))) sCtx.soxx = { pct: Number(u[32]), time: u[30] || "" };
+      } catch (_) { /* 参考项，拉不到不影响主信号 */ }
+    }
+
+    function computeSSell(now) {
+      const d = now || new Date();
+      const hm = hmOf(d);
+      const today = ymd(d);
+      const out = { tone: "now-wait", headline: "", detail: "", chips: [], ctx: "", canSell: false, stopHit: false, alertText: "", fired: "" };
+      const adv = (etfKAdvice && (etfKAdvice.items || []).find((x) => x.code === S_CODE)) || null;
+      let amp10 = null;
+      if (sCtx.amp && sCtx.ampDate === today) amp10 = sCtx.amp.amp10;
+      else if (adv && Number(adv.amp10) > 0) amp10 = Number(adv.amp10);
+      if (!(amp10 > 0)) {
+        out.headline = "正在获取近10日振幅…";
+        out.detail = "需要 513310 最近的日K，拿到后自动算出今天的止损买回价。";
+        return out;
+      }
+      const amp = amp10 / 100;
+      const q = quoteStocks[S_CODE] || {};
+      const open = Number(q.open);
+      const prev = Number(q.prev_close);
+      const price = Number(q.price);
+      const weekday = isWeekdayOf(d);
+      const ev = S_EVENTS[today] || "";
+      const ctx = [];
+      if (sCtx.prem != null) ctx.push(`实时溢价 ${fmtPct(sCtx.prem)}${sCtx.nav ? `（参考净值 ${sCtx.nav.toFixed(4)}）` : ""}`);
+      if (sCtx.soxx) ctx.push(`美股半导体ETF(SOXX) 上个交易日 ${fmtPct(sCtx.soxx.pct)}`);
+      if (tCtx.kospi != null) ctx.push(`KOSPI ${fmtPct(tCtx.kospi)}`);
+      if (ev) ctx.push(`事件日：${ev}`);
+      out.ctx = ctx.length ? "参考：" + ctx.join(" · ") : "";
+      out.chips.push({ text: `近10日振幅 ${amp10.toFixed(2)}%` });
+      const rule = `规则：开盘跳空超过 ±2% 的日子，开盘后第一个小时内（${S_SELL_END} 前）卖出一份，涨到开盘价上方 ${amp10.toFixed(2)}% 就止损买回，否则 14:55 前按市价买回。跳空不到 2% 的日子不做，也不做正T。`;
+      if (!(open > 0)) {
+        out.headline = weekday && hm >= "09:30" && hm < "15:00"
+          ? "513310 今天还没有成交（可能停牌），今天不做"
+          : "还没开盘：开盘后先看跳空，超过 ±2% 才做倒T";
+        out.detail = rule;
+        return out;
+      }
+      const gap = prev > 0 ? open / prev - 1 : null;
+      const gapTxt = gap != null ? fmtPct(gap * 100) : "—";
+      const qualifies = gap != null && Math.abs(gap) >= S_GAP;
+      const stop = round3(open * (1 + amp));
+      out.chips.unshift(
+        { text: `跳空 ${gapTxt}`, em: qualifies },
+        { text: `开盘 ${open.toFixed(3)}` },
+        { text: `止损买回 ${stop.toFixed(3)}`, em: qualifies },
+        { text: `${S_SELL_END} 前卖出` },
+        { text: "14:55 前买回" },
+      );
+      const fired = lsGet("t513310_alert_" + today) || "";
+      out.fired = fired;
+      const afterSell = fired
+        ? `今天 ${fired} 已提示卖出。卖了的话：涨到 ${stop.toFixed(3)} 就止损买回，否则 14:55 前按市价买回同样数量（14:30 韩国收盘后通常最弱）。`
+        : "";
+      const pxTxt = price > 0 ? price.toFixed(3) : "—";
+      const premHigh = sCtx.prem != null && sCtx.prem >= S_PREM_HALF;
+      const halfWhy = [premHigh ? `溢价 ${fmtPct(sCtx.prem)}，停牌风险高` : "", ev ? "事件日" : ""].filter(Boolean).join("、");
+      const skipWhy = gap == null ? "缺少昨收价，判断不了跳空"
+        : gap >= 0.005 ? `小幅高开 ${gapTxt}：历史上这种日子做倒T吃亏`
+        : gap > -0.005 ? `平开 ${gapTxt}，跳空不到 ±2%`
+        : `低开 ${gapTxt}，不到 2%`;
+
+      if (sCtx.status === "S" && weekday && hm >= "09:30" && hm < "15:00") {
+        out.tone = "now-stop";
+        out.headline = "513310 停牌中，暂停操作";
+        out.detail = fired ? "已经卖出的，等复牌后再按规则买回。" : "复牌后再看。";
+        return out;
+      }
+      if (!weekday || hm >= "15:00") {
+        const day = weekday ? "收盘 · 今天" : "休市 · 上个交易日";
+        out.headline = qualifies ? `${day}跳空 ${gapTxt}，满足条件（止损买回价 ${stop.toFixed(3)}）` : `${day}${skipWhy}，没做`;
+        out.detail = afterSell || "下一个交易日按新的开盘价和跳空重新判断。";
+        return out;
+      }
+      if (hm < "09:30") {
+        out.headline = qualifies ? `开盘前 · 竞价跳空 ${gapTxt}，可能满足条件` : `开盘前 · 竞价跳空 ${gapTxt}，暂不满足 ±2%`;
+        out.detail = "9:30 开盘后按正式开盘价确认。";
+        return out;
+      }
+      if (hm >= "11:30" && hm < "13:00") {
+        out.headline = `午休 · 现价 ${pxTxt}${qualifies ? `，止损买回价 ${stop.toFixed(3)}` : "，今天不做"}`;
+        out.detail = afterSell || "13:00 开盘后继续。";
+        return out;
+      }
+      if (hm >= "14:50") {
+        out.tone = fired ? "now-stop" : "now-wait";
+        out.headline = fired ? "14:50 了：今天卖过的话，14:55 前按市价买回同样数量，恢复仓位" : "今天没卖，不做了";
+        out.detail = afterSell;
+        return out;
+      }
+      if (!qualifies) {
+        out.headline = `今天不做 · ${skipWhy}`;
+        out.detail = "只在开盘跳空超过 ±2% 的日子做倒T：近一年这样的日子开盘卖、收盘买回，平均每次 +0.84%（102 天，胜率 60%）；跳空不到 2% 的日子平均只有 +0.06%。";
+        return out;
+      }
+      if (fired && price > 0 && price >= stop) {
+        out.tone = "now-stop";
+        out.stopHit = true;
+        out.headline = `止损 · 现价 ${pxTxt} 涨到了止损买回价 ${stop.toFixed(3)}，卖了的话现在买回`;
+        out.detail = "按规则止损买回，今天不再做。";
+        return out;
+      }
+      if (hm < S_SELL_END && !(price >= stop)) {
+        out.tone = "now-go";
+        out.canSell = true;
+        if (fired) {
+          out.headline = `今天 ${fired} 已提示卖出 · 跳空 ${gapTxt}，现价 ${pxTxt}`;
+          out.detail = afterSell + "已经卖过的不要再卖。";
+          return out;
+        }
+        out.headline = `可以卖出（倒T）· 今天跳空 ${gapTxt}，现价 ${pxTxt}${halfWhy ? "，只卖一半" : ""}`;
+        out.detail = `现在卖出一份；涨到 ${stop.toFixed(3)} 就止损买回，否则 14:55 前按市价买回同样数量（14:30 韩国收盘后通常最弱）。`
+          + (halfWhy ? `这次只卖平时一半的数量（${halfWhy}）。` : "")
+          + "今天只做这一次。";
+        out.alertText = `跳空 ${gapTxt}，现价 ${pxTxt}，止损买回 ${stop.toFixed(3)}，14:55 前买回${halfWhy ? "，只卖一半" : ""}`;
+        return out;
+      }
+      if (fired) {
+        out.headline = `今天 ${fired} 已提示卖出 · 现价 ${pxTxt}，止损买回价 ${stop.toFixed(3)}`;
+        out.detail = afterSell;
+        return out;
+      }
+      if (hm >= S_SELL_END) {
+        out.headline = `今天跳空 ${gapTxt}，但已过 ${S_SELL_END}，不再卖出`;
+        out.detail = "规则是开盘后第一个小时内卖出（当天最高点多数出现在这段），过了就不追。";
+        return out;
+      }
+      out.headline = `现价 ${pxTxt} 已经涨过止损价 ${stop.toFixed(3)}，今天不做`;
+      out.detail = "开盘后涨了 1 倍振幅以上，单边上涨的可能大，倒T容易亏。";
+      return out;
+    }
+
+    function sFireAlert(text) {
+      const key = "t513310_alert_" + ymd(new Date());
+      if (lsGet(key)) return;
+      lsSet(key, hmOf(new Date()));
+      if (!tAlertOn) return;
+      tBeep();
+      try {
+        if (window.Notification && Notification.permission === "granted") new Notification("513310 可以卖出（倒T）", { body: text });
+      } catch (_) { /* ignore */ }
+    }
+
+    function renderSSellTip() {
+      const box = document.getElementById("etf-s-sell");
+      if (!box) return;
+      const now = new Date();
+      const tip = computeSSell(now);
+      box.className = `etf-tip ${tip.tone}`;
+      document.getElementById("s-sell-now").textContent = tip.headline;
+      document.getElementById("s-sell-detail").textContent = tip.detail;
+      document.getElementById("s-sell-ctx").textContent = tip.ctx;
+      document.getElementById("s-sell-chips").innerHTML = tip.chips
+        .map((c) => `<span class="chip${c.em ? " em" : ""}">${c.text}</span>`)
+        .join("");
+      syncAlertButtons();
+      sCanSell = tip.canSell;
+      applyTTitle();
+      if (tip.canSell) sFireAlert(tip.alertText);
+      if (tip.stopHit) tNotifyOnce("t513310_stop", "513310 止损买回", tip.headline);
+      if (tip.fired && tradingNow(now) && hmOf(now) >= "14:50") tRemindOnce(S_CODE, "14:55 前按市价买回同样数量的 513310，恢复仓位。");
+    }
+
+    // ===== 未来一周 · 计划与每日复盘（不预测涨跌方向） =====
+    // 一次性事件：只放已公布、有来源的；以后的要手动补充
+    const WK_EVENTS = {
+      "2026-12-17": [
+        { text: "美光财报：美股收盘后发布，北京时间 18 日清晨出结果，影响的是 18 日", who: "两只", url: "https://investors.micron.com/events-and-presentations/" },
+        { text: "日本央行议息会议第一天（17～18 日），当天不公布结果", who: "两只", url: "https://www.boj.or.jp/en/mopo/mpmsche_minu/" },
+      ],
+      "2026-12-18": [
+        { text: "美光财报后的第一个交易日", who: "两只，513310 更大", kind: "sox" },
+        { text: "日本央行公布利率决定：路透调查的 70 位经济学家全部预期加息到 1.5%", who: "两只", url: "https://www.fxstreet.com/news/boj-to-raise-rates-by-a-quarter-point-in-december-reuters-poll-202612092334", hist: "这类日子没做历史统计（缺少过去的会议日期）。" },
+      ],
+    };
+    // 各类事件日的历史表现（腾讯前复权日K：510300 为 2024-07～2026-12，513310 为 2023-03～2026-12）。
+    // "超出正常范围" = 当天涨跌幅超过它之前 60 个交易日的 80% 分位；平常的日子，510300 有 23%、513310 有 22% 会超出
+    const WK_HIST = {
+      sox: "如果当晚美股半导体涨跌超过 3%（北京时间早上就能看到），历史上第二天：513310 在 173 次里有 34% 超出正常范围（平常 22%），涨跌幅中位数 1.92%（平常 1.14%）；510300 在 138 次里有 31% 超出（平常 23%）。波动明显变大，但涨跌方向都有。",
+      expiry: "历史上交割日：510300 在 26 次里有 31% 超出正常范围（平常 23%），略多一些，次数少，仅供参考。",
+      lpr: "历史上 LPR 报价日：510300 在 28 次里只有 11% 超出正常范围（平常 23%），反而比平常稳，次数少，仅供参考。",
+      korea: "历史上出口数据日：513310 在 119 次里有 22% 超出正常范围，和平常一样。",
+    };
+    // A股休市日（周末以外）；以后的节假日需要补充
+    const CN_HOLIDAYS = new Set(["2027-01-01"]);
+    const WK_CODES = ["510300", "513310"];
+    const wkCtx = { data: {}, at: 0, loading: false, src: {} };
+
+    function ymdOf(d) { return ymd(d); }
+    function wkIsTradingDay(d) {
+      const w = d.getDay();
+      return w >= 1 && w <= 5 && !CN_HOLIDAYS.has(ymdOf(d));
+    }
+    function wkAddDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+    function wkFirstOnOrAfter(y, m, day, okFn) {
+      let d = new Date(y, m, day);
+      for (let i = 0; i < 10 && !okFn(d); i++) d = wkAddDays(d, 1);
+      return d;
+    }
+    const isWeekdayDate = (d) => d.getDay() >= 1 && d.getDay() <= 5;
+
+    /** 按固定规则推出来的日程：股指期货交割、LPR、韩国出口数据 */
+    function wkRuleEvents(d) {
+      const ev = [];
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const firstDow = new Date(y, m, 1).getDay();
+      if (d.getDate() === 1 + ((5 - firstDow + 7) % 7) + 14) {
+        ev.push({ text: "股指期货当月合约交割日（每月第三个周五）", who: "510300", kind: "expiry" });
+      }
+      if (ymdOf(wkFirstOnOrAfter(y, m, 20, wkIsTradingDay)) === ymdOf(d)) {
+        ev.push({ text: "LPR 报价（每月 20 日 9:00，遇非交易日顺延）", who: "510300", kind: "lpr" });
+      }
+      for (const [day, what] of [[1, "上个月全月"], [11, "本月前 10 天"], [21, "本月前 20 天"]]) {
+        if (ymdOf(wkFirstOnOrAfter(y, m, day, isWeekdayDate)) === ymdOf(d)) {
+          ev.push({ text: `韩国公布${what}出口数据（遇周末顺延）`, who: "513310", kind: "korea" });
+        }
+      }
+      return ev;
+    }
+
+    function wkEventsFor(d) {
+      return [...(WK_EVENTS[ymdOf(d)] || []), ...wkRuleEvents(d)];
+    }
+
+    function wkNextTradingDays(now, n) {
+      const out = [];
+      let d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (!(wkIsTradingDay(d) && hmOf(now) < "15:00")) d = wkAddDays(d, 1);
+      for (let i = 0; out.length < n && i < 30; i++, d = wkAddDays(d, 1)) {
+        if (wkIsTradingDay(d)) out.push(d);
+      }
+      return out;
+    }
+
+    /** 日K：先东财，拉不到用腾讯（script 方式，不受跨域限制）。统一成 chg / amp 为百分比 */
+    async function wkFetchDaily(code) {
+      let k = [];
+      try { k = await fetchEmDailyKlines(code, 200); } catch (_) { k = []; }
+      if (k.length >= 80) {
+        wkCtx.src[code] = "东方财富";
+        return k.map((x) => ({ date: x.date, open: x.open, close: x.close, high: x.high, low: x.low, chg: x.change_pct, amp: x.amplitude }));
+      }
+      const key = "wk_" + code;
+      await new Promise((resolve) => {
+        const s = document.createElement("script");
+        const timer = setTimeout(() => { s.remove(); resolve(); }, 12000);
+        s.onload = () => { clearTimeout(timer); s.remove(); resolve(); };
+        s.onerror = () => { clearTimeout(timer); s.remove(); resolve(); };
+        s.src = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${key}&param=${qqSymbol(code)},day,,,200,qfq&r=${Date.now()}`;
+        document.head.appendChild(s);
+      });
+      const d = window[key]?.data?.[qqSymbol(code)];
+      const rows = (d && (d.qfqday || d.day)) || [];
+      const out = [];
+      for (let i = 1; i < rows.length; i++) {
+        const prev = Number(rows[i - 1][2]);
+        const [date, o, c, h, l] = rows[i].map((v, j) => (j === 0 ? v : Number(v)));
+        if (prev > 0) out.push({ date, open: o, close: c, high: h, low: l, chg: (c / prev - 1) * 100, amp: ((h - l) / prev) * 100 });
+      }
+      if (out.length) wkCtx.src[code] = "腾讯";
+      return out;
+    }
+
+    async function refreshWeek(force) {
+      if (wkCtx.loading) return;
+      if (!force && Date.now() - wkCtx.at < 30 * 60 * 1000) return;
+      wkCtx.loading = true;
+      try {
+        for (const code of WK_CODES) {
+          const k = await wkFetchDaily(code);
+          if (k.length >= 80) wkCtx.data[code] = k;
+        }
+        wkCtx.at = Date.now();
+      } finally {
+        wkCtx.loading = false;
+        renderWeek();
+      }
+    }
+
+    function wkAbsQ80(arr) {
+      const s = arr.filter((v) => Number.isFinite(v)).map((v) => Math.abs(v)).sort((a, b) => a - b);
+      return s.length ? s[Math.floor(0.8 * (s.length - 1))] : null;
+    }
+    function wkMedian(arr) {
+      const s = arr.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+      if (!s.length) return null;
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    /** 已收盘的K线；正常波动范围 = 前 60 个交易日涨跌幅绝对值的 80% 分位；命中率是逐日滚动检验 */
+    function wkAnalyze(k, now) {
+      const today = ymdOf(now);
+      const done = k.filter((x) => x.date < today || (x.date === today && hmOf(now) >= "15:05"));
+      const range = wkAbsQ80(done.slice(-60).map((x) => x.chg));
+      let hit = 0;
+      let n = 0;
+      for (let t = Math.max(60, done.length - 120); t < done.length; t++) {
+        n += 1;
+        if (Math.abs(done[t].chg) <= wkAbsQ80(done.slice(t - 60, t).map((x) => x.chg))) hit += 1;
+      }
+      const review = [];
+      for (let t = Math.max(61, done.length - 5); t < done.length; t++) {
+        const x = done[t];
+        const r = wkAbsQ80(done.slice(t - 60, t).map((y) => y.chg));
+        const amp = wkMedian(done.slice(t - 10, t).map((y) => y.amp)) / 100;
+        review.push({ ...x, range: r, inRange: Math.abs(x.chg) <= r, amp10: amp, prevClose: done[t - 1].close });
+      }
+      return { done, range, hitRate: n ? hit / n : null, n, review };
+    }
+
+    function wkChgHtml(chg, range) {
+      if (!Number.isFinite(chg)) return "—";
+      const cls = pctClass(chg);
+      const inside = range != null ? (Math.abs(chg) <= range ? "在正常范围内" : `<b>超出 ±${range.toFixed(2)}%</b>`) : "";
+      return `<span class="${cls}">${fmtPct(chg)}</span>${inside ? `<br><span class="muted">${inside}</span>` : ""}`;
+    }
+
+    function renderWeek() {
+      const planEl = document.getElementById("wk-plan");
+      const reviewEl = document.getElementById("wk-review");
+      const statsEl = document.getElementById("wk-stats");
+      if (!planEl || !reviewEl || !statsEl) return;
+      const now = new Date();
+      const A = {};
+      for (const code of WK_CODES) if (wkCtx.data[code]) A[code] = wkAnalyze(wkCtx.data[code], now);
+      const normalEl = document.getElementById("wk-normal");
+      if (!A["510300"] || !A["513310"]) {
+        const msg = wkCtx.loading ? "正在拉取日K…" : "日K暂时拉不到，稍后自动重试";
+        planEl.innerHTML = `<div class="muted">${msg}</div>`;
+        reviewEl.innerHTML = "";
+        statsEl.textContent = "";
+        if (normalEl) normalEl.textContent = "";
+        return;
+      }
+      const wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const todayStr = ymdOf(now);
+      let days = wkNextTradingDays(now, 6);
+      if (ymdOf(days[0]) !== todayStr) days = days.slice(0, 5); // 今天已收盘/休市：只列接下来 5 天
+      const rows = days.map((d) => {
+        const ds = ymdOf(d);
+        const items = wkEventsFor(d).map((e) => {
+          const t = e.url ? `<a href="${e.url}" target="_blank" rel="noopener">${e.text}</a>` : e.text;
+          const h = e.hist || (e.kind && WK_HIST[e.kind]) || "";
+          return `<li>${t}<span class="muted">（${e.who}）</span>${h ? `<div class="hist">${h}</div>` : ""}</li>`;
+        });
+        const evHtml = items.length ? `<ul>${items.join("")}</ul>` : '<div class="muted">没有已公布的大事件，按平常的波动看。</div>';
+        let actual = '<div class="muted">实际涨跌：这天收盘后自动出现在下面的复盘里。</div>';
+        if (ds === todayStr) {
+          const parts = WK_CODES.map((code) => {
+            const q = quoteStocks[code];
+            const chg = q && Number(q.change_pct);
+            return Number.isFinite(chg) && q.open != null ? `${code} <span class="${pctClass(chg)}">${fmtPct(chg)}</span>` : `${code} —`;
+          });
+          actual = `<div>${tradingNow(now) ? "盘中" : "今天"}实际涨跌：${parts.join("，")}</div>`;
+        }
+        return `<div class="wk-day${ds === todayStr ? " today" : ""}"><div class="d">${ds.slice(5)} ${wd[d.getDay()]}${ds === todayStr ? "（今天）" : ""}</div>${evHtml}${actual}</div>`;
+      });
+      planEl.innerHTML = rows.join("");
+      if (normalEl) {
+        normalEl.textContent =
+          `平常一天的波动：510300 有 80% 的交易日涨跌不超过 ±${A["510300"].range.toFixed(2)}%，513310 不超过 ±${A["513310"].range.toFixed(2)}%。` +
+          "这是用最近 60 个交易日算的同一个数，对接下来每一天都一样，所以只写一次；它只说明一天大概动多少，不说明涨跌方向。";
+      }
+
+      const byDate = {};
+      for (const x of A["513310"].review) byDate[x.date] = x;
+      const rv = A["510300"].review.slice().reverse().map((x) => {
+        const buy = round3(x.open * (1 - T_K * x.amp10));
+        const tHtml = x.low < buy
+          ? `触发：买入价 ${buy.toFixed(3)}<br><span class="muted">最低 ${x.low.toFixed(3)}，收盘 ${x.close.toFixed(3)}</span>`
+          : `<span class="muted">未触发（买入价 ${buy.toFixed(3)}，最低 ${x.low.toFixed(3)}）</span>`;
+        const s = byDate[x.date];
+        let sChg = "—";
+        let sHtml = "—";
+        if (s) {
+          sChg = wkChgHtml(s.chg, s.range);
+          const gap = s.open / s.prevClose - 1;
+          if (Math.abs(gap) >= S_GAP) {
+            const stopHit = s.high >= s.open * (1 + s.amp10);
+            const res = (stopHit ? -s.amp10 : 1 - s.close / s.open) - 0.0002;
+            sHtml = `跳空 ${fmtPct(gap * 100)}，满足<br><span class="${pctClass(res)}">按开盘卖、收盘买回估算 ${fmtPct(res * 100)}</span>${stopHit ? '<br><span class="muted">碰到止损</span>' : ""}`;
+          } else {
+            sHtml = `<span class="muted">跳空 ${fmtPct(gap * 100)}，不做</span>`;
+          }
+        }
+        return `<tr><td class="nowrap">${x.date.slice(5)}</td><td class="nowrap">${wkChgHtml(x.chg, x.range)}</td><td>${tHtml}</td><td class="nowrap">${sChg}</td><td>${sHtml}</td></tr>`;
+      });
+      reviewEl.innerHTML = "<tr><th>日期</th><th>510300 涨跌</th><th>正T买点</th><th>513310 涨跌</th><th>倒T</th></tr>" + rv.join("");
+
+      const pct = (v) => (v == null ? "—" : Math.round(v * 100) + "%");
+      const src = [...new Set(WK_CODES.map((c) => wkCtx.src[c]).filter(Boolean))].join("、");
+      statsEl.textContent =
+        `"正常范围"怎么算：当天之前 60 个交易日涨跌幅（绝对值）的 80% 分位。准不准：每天用它之前 60 天算出范围，再看当天有没有落在里面，` +
+        `近 ${A["510300"].n} 个交易日 510300 命中 ${pct(A["510300"].hitRate)}，513310 命中 ${pct(A["513310"].hitRate)}，大约每 5 天有 1 天会超出。日K来源：${src || "—"}。`;
+    }
+
+    // ===== 日内走势：半小时规律（历史统计）+ 今天的实际走势（新浪分钟K） =====
+    const ID_END = ["10:00", "10:30", "11:00", "11:30", "13:30", "14:00", "14:30", "15:00"];
+    const ID_START = ["9:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
+    const ID_MIN = [30, 60, 90, 120, 150, 180, 210, 240]; // 距开盘的交易分钟数
+    const ID_XLAB = { 0: "9:30", 60: "10:30", 120: "11:30/13:00", 180: "14:00", 240: "15:00" };
+    const idCtx = { code: "510300", data: {}, at: {}, loading: {}, charts: { today: null, bars: null }, slot: {}, nx: {} };
+
+    function idDisposeCharts() {
+      for (const key of ["today", "bars"]) {
+        if (idCtx.charts[key]) {
+          idCtx.charts[key].dispose();
+          idCtx.charts[key] = null;
+        }
+      }
+    }
+
+    function idMountChart(hostEl, key) {
+      if (!window.echarts || !hostEl) return null;
+      let box = hostEl.querySelector(".id-chart-box");
+      if (!box) {
+        hostEl.innerHTML = "";
+        box = document.createElement("div");
+        box.className = "id-chart-box";
+        hostEl.appendChild(box);
+      }
+      const prev = idCtx.charts[key];
+      if (prev && prev.getDom() === box) {
+        prev.resize();
+        return prev;
+      }
+      if (prev) prev.dispose();
+      const chart = echarts.init(box, null, { renderer: "canvas" });
+      idCtx.charts[key] = chart;
+      return chart;
+    }
+
+    function idLoadSina(code, scale) {
+      return new Promise((resolve) => {
+        const v = `id_${code}_${scale}_${Date.now()}`;
+        const s = document.createElement("script");
+        let timer = null;
+        const done = () => {
+          clearTimeout(timer);
+          s.remove();
+          const rows = Array.isArray(window[v]) ? window[v] : [];
+          window[v] = undefined;
+          resolve(rows);
+        };
+        timer = setTimeout(done, 15000);
+        s.onload = done;
+        s.onerror = done;
+        s.src = `https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20${v}=/CN_MarketData.getKLineData?symbol=${qqSymbol(code)}&scale=${scale}&ma=no&datalen=1023`;
+        document.head.appendChild(s);
+      });
+    }
+
+    function idGroup(rows) {
+      const g = {};
+      for (const r of rows) {
+        const d = String(r.day || "").slice(0, 10);
+        if (!d) continue;
+        (g[d] || (g[d] = [])).push({ t: String(r.day).slice(11, 16), o: +r.open, c: +r.close });
+      }
+      return Object.keys(g).sort().map((d) => ({ date: d, bars: g[d] }));
+    }
+
+    async function idRefresh(code, force) {
+      const ttl = tradingNow() ? 10 * 60 * 1000 : 60 * 60 * 1000;
+      // 每过一个半小时分界 1 分钟后重新拉一次，拿到刚走完的那根 30 分钟K
+      const lag = new Date(Date.now() - 60000);
+      const slotNow = tradingNow(lag) ? idSlotAt(hmOf(lag)) : -2;
+      const slotChanged = idCtx.slot[code] !== undefined && idCtx.slot[code] !== slotNow;
+      if (idCtx.loading[code] || (!force && !slotChanged && Date.now() - (idCtx.at[code] || 0) < ttl)) return;
+      idCtx.slot[code] = slotNow;
+      idCtx.loading[code] = true;
+      try {
+        const [r30, r60] = await Promise.all([idLoadSina(code, 30), idLoadSina(code, 60)]);
+        if (r30.length && r60.length) {
+          idCtx.data[code] = { m30: idGroup(r30), m60: idGroup(r60) };
+          idCtx.at[code] = Date.now();
+        }
+      } finally {
+        idCtx.loading[code] = false;
+        idRender();
+      }
+    }
+
+    function idStats(code, now) {
+      const D = idCtx.data[code];
+      if (!D) return null;
+      const today = ymd(now);
+      const d30 = D.m30.filter((x) => x.bars.length === 8 && x.date < today);
+      const d60 = D.m60.filter((x) => x.bars.length === 4 && x.date < today);
+      if (d30.length < 20 || d60.length < 20) return null;
+      const mean = (a) => a.reduce((s, y) => s + y, 0) / a.length;
+      const n = d30.length;
+      const h = Math.floor(n / 2);
+      const seg = ID_END.map((_, k) => {
+        const v = d30.map((x) => (k === 0 ? x.bars[0].c / x.bars[0].o : x.bars[k].c / x.bars[k - 1].c) - 1);
+        const cum = d30.map((x) => x.bars[k].c / x.bars[0].o - 1).sort((a, b) => a - b);
+        const m1 = mean(v.slice(0, h));
+        const m2 = mean(v.slice(h));
+        return { mean: mean(v), up: v.filter((y) => y > 0).length / n, stable: (m1 > 0) === (m2 > 0),
+          p10: cum[Math.floor(n * 0.1)], p50: cum[Math.floor(n * 0.5)], p90: cum[Math.floor(n * 0.9)] };
+      });
+      // 上午 = 开盘到 11:30，下午 = 11:30 到收盘（60 分钟K）
+      const pairs = d60.map((x) => ({ am: x.bars[1].c / x.bars[0].o - 1, pm: x.bars[3].c / x.bars[1].c - 1 }));
+      const rate = (arr) => (arr.length ? arr.filter((p) => p.pm > 0).length / arr.length : null);
+      const upA = pairs.filter((p) => p.am > 0);
+      const dnA = pairs.filter((p) => p.am < 0);
+      const valid = pairs.filter((p) => p.am !== 0 && p.pm !== 0);
+      const hv = Math.floor(valid.length / 2);
+      const acc = (arr, f) => (arr.length ? arr.filter((p) => f(p) === (p.pm > 0)).length / arr.length : null);
+      const rules = [
+        { name: "下午跟上午同方向", f: (p) => p.am > 0 },
+        { name: "下午和上午反方向", f: (p) => p.am < 0 },
+        { name: "下午总是涨", f: () => true },
+        { name: "下午总是跌", f: () => false },
+      ].map((r) => ({ ...r, all: acc(valid, r.f), h1: acc(valid.slice(0, hv), r.f), h2: acc(valid.slice(hv), r.f) }));
+      rules.sort((a, b) => b.all - a.all);
+      return {
+        n30: n, from30: d30[0].date, to30: d30[n - 1].date, seg,
+        n60: pairs.length, from60: d60[0].date, to60: d60[d60.length - 1].date, nValid: valid.length,
+        amUp: pairs.filter((p) => p.am > 0).length / pairs.length, pmUp: rate(pairs),
+        pmAfterUp: rate(upA), nUp: upA.length, pmAfterDown: rate(dnA), nDown: dnA.length, best: rules[0],
+      };
+    }
+
+    function idTradingMin(now) {
+      const t = now.getHours() * 60 + now.getMinutes();
+      if (t < 570) return 0;
+      if (t < 690) return t - 570;
+      if (t < 780) return 120;
+      return Math.min(240, 120 + t - 780);
+    }
+
+    /** 今天的实际走势：已走完的 30 分钟K + 现价 */
+    function idTodayPath(code, now) {
+      const D = idCtx.data[code];
+      const today = ymd(now);
+      const q = quoteStocks[code] || {};
+      const bars = D ? ((D.m30.find((x) => x.date === today) || {}).bars || []) : [];
+      const open = bars.length ? bars[0].o : Number(q.open);
+      if (!(open > 0) || !isWeekdayOf(now) || hmOf(now) < "09:30") return null;
+      const hm = hmOf(now);
+      const k0 = bars.length ? ID_END.indexOf(bars[0].t) : 0;
+      const pts = [{ min: k0 > 0 ? ID_MIN[k0] - 30 : 0, v: 0 }]; // 开盘停牌的日子，从复牌那根K线画起
+      for (const b of bars) {
+        const k = ID_END.indexOf(b.t); // 按K线时间对位，中间缺K线（停牌）也不会错位
+        if (k >= 0 && b.t <= hm) pts.push({ min: ID_MIN[k], v: b.c / open - 1 });
+      }
+      const price = Number(q.price);
+      const liveMin = idTradingMin(now);
+      let live = null;
+      if (price > 0 && tradingNow(now) && liveMin > pts[pts.length - 1].min) {
+        live = { min: liveMin, v: price / open - 1 };
+      }
+      const noon = bars.find((b) => b.t === "11:30");
+      return { open, pts, live, am: noon && hm >= "11:30" ? noon.c / open - 1 : null };
+    }
+
+    const idPct = (v, d = 2) => (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+
+    function idMinLabel(min) {
+      if (ID_XLAB[min]) return ID_XLAB[min];
+      if (min == null || Number.isNaN(min)) return "";
+      if (min <= 120) {
+        const t = 9 * 60 + 30 + min;
+        return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+      }
+      const t = 13 * 60 + (min - 120);
+      return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    }
+
+    function idOptionToday(st, path, forecast) {
+      const TODAY = "#b42318";
+      const LIVE = "#e07a1f";
+      const FC = "#2f6fde";
+      let max = 0.003;
+      for (const s of st.seg) max = Math.max(max, Math.abs(s.p10), Math.abs(s.p90));
+      if (path) for (const p of path.pts) max = Math.max(max, Math.abs(p.v));
+      if (path && path.live) max = Math.max(max, Math.abs(path.live.v));
+      if (forecast) {
+        max = Math.max(max, Math.abs(forecast.v));
+        for (const p of forecast.pts) max = Math.max(max, Math.abs(p.lo), Math.abs(p.hi), Math.abs(p.mid));
+      }
+      max *= 1.15;
+      const mins = [0, ...ID_MIN];
+      const p10 = [0, ...st.seg.map((s) => s.p10)];
+      const p90 = [0, ...st.seg.map((s) => s.p90)];
+      const p50 = [0, ...st.seg.map((s) => s.p50)];
+      const band = p90.map((u, i) => u - p10[i]);
+      const todayPts = path && path.pts.length > 1 ? path.pts.map((p) => [p.min, p.v]) : [];
+      const last = todayPts.length ? path.pts[path.pts.length - 1] : null;
+      const live = path && path.live;
+      const fcPts = forecast ? forecast.pts : [];
+      const fcX = forecast ? [forecast.min, ...fcPts.map((p) => p.min)] : [];
+      const fcLo = forecast ? [forecast.v, ...fcPts.map((p) => p.lo)] : [];
+      const fcMid = forecast ? [[forecast.min, forecast.v], ...fcPts.map((p) => [p.min, p.mid])] : [];
+      return {
+        animationDuration: 450,
+        color: ["#c4b8a8", "#6f675c", TODAY, LIVE, FC],
+        grid: { left: 54, right: 48, top: 36, bottom: 34, containLabel: false },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "line", lineStyle: { color: "#c4b8a8", type: "dashed" } },
+          backgroundColor: "rgba(255,253,248,0.96)",
+          borderColor: "#e2dbd0",
+          textStyle: { color: "#1c1915", fontSize: 12 },
+          formatter(params) {
+            const list = Array.isArray(params) ? params : [params];
+            const min = list[0] && list[0].value != null ? Number(list[0].value[0]) : null;
+            const head = idMinLabel(min) || "盘中";
+            const rows = [];
+            const pick = (name) => list.find((p) => p.seriesName === name);
+            const todayP = pick("今天");
+            const liveP = pick("实时");
+            const medP = pick("历史中位数");
+            const fcP = pick("预估中位");
+            if (todayP) {
+              const v = Array.isArray(todayP.value) ? todayP.value[1] : todayP.value;
+              rows.push(`${todayP.marker}今天已走完：${idPct(v)}`);
+            }
+            if (liveP) {
+              const v = Array.isArray(liveP.value) ? liveP.value[1] : liveP.value;
+              rows.push(`${liveP.marker}实时：${idPct(v)}`);
+            }
+            if (medP) {
+              const v = Array.isArray(medP.value) ? medP.value[1] : medP.value;
+              rows.push(`${medP.marker}历史中位数：${idPct(v)}`);
+            }
+            let i = mins.indexOf(min);
+            if (i < 0 && min != null) {
+              i = mins.reduce((best, m, idx) => (Math.abs(m - min) < Math.abs(mins[best] - min) ? idx : best), 0);
+            }
+            if (i >= 0) rows.push(`历史中间 80%：${idPct(p10[i])} ~ ${idPct(p90[i])}`);
+            if (fcP && forecast) {
+              const hit = fcPts.find((p) => p.min === min);
+              if (hit) {
+                const dir = hit.dir > 0 ? "偏涨" : hit.dir < 0 ? "偏跌" : "方向判断不了";
+                rows.push(`${fcP.marker}预估 ${hit.name}：${idPct(hit.lo)} ~ ${idPct(hit.hi)}（中位 ${idPct(hit.mid)}，${dir}）`);
+              }
+            }
+            return `<div style="font-weight:700;margin-bottom:4px">${head}</div>${rows.join("<br>")}`;
+          },
+        },
+        legend: {
+          top: 0,
+          right: 8,
+          itemWidth: 14,
+          itemHeight: 8,
+          itemGap: 10,
+          textStyle: { color: "#6f675c", fontSize: 11 },
+          data: ["历史正常范围", "历史中位数", "今天", "实时", "预估区间", "预估中位"],
+        },
+        xAxis: {
+          type: "value",
+          min: 0,
+          max: 240,
+          interval: 60,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idMinLabel(v),
+          },
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: "#e2dbd0" } },
+          splitLine: { show: false },
+        },
+        yAxis: {
+          type: "value",
+          min: -max,
+          max,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idPct(v, 1),
+          },
+          axisTick: { show: false },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "#eee8df", type: "dashed" } },
+        },
+        series: [
+          {
+            name: "_bandBase",
+            type: "line",
+            data: mins.map((m, i) => [m, p10[i]]),
+            stack: "band",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { opacity: 0 },
+            tooltip: { show: false },
+            silent: true,
+            z: 1,
+          },
+          {
+            name: "历史正常范围",
+            type: "line",
+            data: mins.map((m, i) => [m, band[i]]),
+            stack: "band",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { color: "rgba(196, 184, 168, 0.45)", origin: "auto" },
+            z: 2,
+          },
+          {
+            name: "历史中位数",
+            type: "line",
+            data: mins.map((m, i) => [m, p50[i]]),
+            symbol: "none",
+            smooth: 0.15,
+            lineStyle: { color: "#6f675c", width: 1.6, type: [6, 4] },
+            z: 5,
+          },
+          {
+            name: "今天",
+            type: "line",
+            data: todayPts,
+            showSymbol: false,
+            smooth: 0.12,
+            lineStyle: { color: TODAY, width: 2.8 },
+            itemStyle: { color: TODAY },
+            emphasis: { scale: false },
+            endLabel: last && !live
+              ? {
+                  show: true,
+                  formatter: idPct(last[1]),
+                  color: TODAY,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  distance: 8,
+                }
+              : undefined,
+            markLine: {
+              silent: true,
+              symbol: "none",
+              animation: false,
+              data: [{ yAxis: 0 }],
+              lineStyle: { color: "#6f675c", type: [4, 4], width: 1 },
+              label: { show: false },
+            },
+            z: 8,
+          },
+          {
+            name: "实时",
+            type: "scatter",
+            data: live ? [[live.min, live.v]] : [],
+            symbolSize: 11,
+            itemStyle: { color: LIVE, borderColor: "#fff", borderWidth: 2 },
+            label: live
+              ? {
+                  show: true,
+                  formatter: `实时 ${idPct(live.v)}`,
+                  color: LIVE,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  position: live.min > 180 ? "left" : "right",
+                  distance: 8,
+                }
+              : { show: false },
+            z: 12,
+          },
+          {
+            name: "_fcBase",
+            type: "line",
+            data: forecast ? fcX.map((m, i) => [m, fcLo[i]]) : [],
+            stack: "fc",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { opacity: 0 },
+            tooltip: { show: false },
+            silent: true,
+            z: 3,
+          },
+          {
+            name: "预估区间",
+            type: "line",
+            data: forecast ? [[forecast.min, 0], ...fcPts.map((p) => [p.min, p.hi - p.lo])] : [],
+            stack: "fc",
+            symbol: "none",
+            lineStyle: { width: 0, opacity: 0 },
+            areaStyle: { color: "rgba(47, 111, 222, 0.22)", origin: "auto" },
+            tooltip: { show: false },
+            z: 4,
+          },
+          {
+            name: "预估中位",
+            type: "line",
+            data: fcMid,
+            symbol: "circle",
+            showSymbol: true,
+            symbolSize: (_v, p) => (p.dataIndex === 0 ? 0 : 7),
+            lineStyle: { color: FC, width: 2, type: [6, 4] },
+            itemStyle: { color: FC, borderColor: "#fff", borderWidth: 1 },
+            markPoint: {
+              symbol: "none",
+              data: fcPts.filter((p) => p.dir).map((p) => ({
+                coord: [p.min, p.mid],
+                label: {
+                  show: true,
+                  formatter: p.dir > 0 ? "偏涨" : "偏跌",
+                  color: FC,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  position: "top",
+                },
+              })),
+            },
+            z: 9,
+          },
+        ],
+      };
+    }
+
+    function idOptionBars(st) {
+      let max = 0.0005;
+      for (const s of st.seg) max = Math.max(max, Math.abs(s.mean));
+      max *= 1.45;
+      return {
+        animationDuration: 450,
+        grid: { left: 54, right: 16, top: 28, bottom: 48, containLabel: false },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          backgroundColor: "rgba(255,253,248,0.96)",
+          borderColor: "#e2dbd0",
+          textStyle: { color: "#1c1915", fontSize: 12 },
+          formatter(params) {
+            const p = Array.isArray(params) ? params[0] : params;
+            const s = st.seg[p.dataIndex];
+            if (!s) return "";
+            return `<div style="font-weight:700;margin-bottom:4px">${ID_START[p.dataIndex]}～${ID_END[p.dataIndex]}</div>` +
+              `平均涨跌：${idPct(s.mean)}<br>收涨占比：${Math.round(s.up * 100)}%<br>` +
+              (s.stable ? "前后半段方向一致" : "前后半段方向相反（浅色，参考性弱）");
+          },
+        },
+        xAxis: {
+          type: "category",
+          data: ID_START,
+          axisTick: { show: false },
+          axisLine: { lineStyle: { color: "#e2dbd0" } },
+          axisLabel: {
+            color: "#1c1915",
+            fontSize: 11,
+            interval: 0,
+            lineHeight: 16,
+            formatter: (v, i) => `${v}\n{muted|涨${Math.round(st.seg[i].up * 100)}%}`,
+            rich: { muted: { color: "#6f675c", fontSize: 10, lineHeight: 14 } },
+          },
+        },
+        yAxis: {
+          type: "value",
+          min: -max,
+          max,
+          axisLabel: {
+            color: "#6f675c",
+            fontSize: 11,
+            formatter: (v) => idPct(v, 2),
+          },
+          axisTick: { show: false },
+          axisLine: { show: false },
+          splitLine: { lineStyle: { color: "#eee8df", type: "dashed" } },
+        },
+        series: [
+          {
+            type: "bar",
+            barWidth: "58%",
+            data: st.seg.map((s) => {
+              const up = s.mean >= 0;
+              const c = up ? "#b42318" : "#0e7a43";
+              return {
+                value: s.mean,
+                itemStyle: {
+                  color: c,
+                  opacity: s.stable ? 0.92 : 0.32,
+                  borderRadius: up ? [4, 4, 0, 0] : [0, 0, 4, 4],
+                },
+                label: {
+                  show: true,
+                  position: up ? "top" : "bottom",
+                  color: c,
+                  fontSize: 11,
+                  formatter: () => idPct(s.mean),
+                },
+              };
+            }),
+            markLine: {
+              silent: true,
+              symbol: "none",
+              data: [{ yAxis: 0 }],
+              lineStyle: { color: "#6f675c", width: 1 },
+              label: { show: false },
+            },
+          },
+        ],
+      };
+    }
+
+    // ===== 未来半小时预估 =====
+    // 幅度：最近 60 个交易日同一个半小时涨跌的 10%/50%/90% 分位，按"最近 10 天 / 这 60 天"的典型波动缩放
+    // 方向：以前这半小时收涨的天数占比过半就猜涨，否则猜跌；逐日检验（每天只用之前的数据，平盘不算）
+    //       至少 25 天、猜对 ≥55%、前后两段都 ≥50% 才显示方向，否则写"判断不了"
+    const ID_START_HM = ["09:30", "10:00", "10:30", "11:00", "13:00", "13:30", "14:00", "14:30"];
+    const NX_MIN = 30;
+
+    function idSlotAt(hm) {
+      for (let k = 0; k < 8; k++) if (hm >= ID_START_HM[k] && hm < ID_END[k]) return k;
+      return -1;
+    }
+    function nxQ(arr, p) {
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.floor(p * (s.length - 1))];
+    }
+    function nxMedian(arr) {
+      const s = arr.slice().sort((a, b) => a - b);
+      const m = Math.floor(s.length / 2);
+      return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    function nxScale(train, recent) {
+      const base = nxMedian(train.flat().map(Math.abs));
+      return base > 0 ? nxMedian(recent.flat().map(Math.abs)) / base : 1;
+    }
+    function nxBand(train, k, scale) {
+      const v = train.map((r) => r[k]);
+      const lo = nxQ(v, 0.1);
+      const mid = nxQ(v, 0.5);
+      const hi = nxQ(v, 0.9);
+      return { lo: mid + (lo - mid) * scale, mid, hi: mid + (hi - mid) * scale };
+    }
+
+    function nxModel(code, now) {
+      const D = idCtx.data[code];
+      if (!D) return null;
+      const today = ymd(now);
+      const full = D.m30.filter((x) => x.bars.length === 8 && x.date < today);
+      if (full.length < NX_MIN + 10) return null;
+      const key = `${today}|${full.length}|${full[full.length - 1].date}`;
+      if (idCtx.nx[code] && idCtx.nx[code].key === key) return idCtx.nx[code].m;
+      const days = full.map((x) => x.bars.map((b, k) => (k === 0 ? b.c / b.o : b.c / x.bars[k - 1].c) - 1));
+      let covHit = 0;
+      let covN = 0;
+      const rec = Array.from({ length: 8 }, () => []);
+      for (let j = NX_MIN; j < days.length; j++) {
+        const train = days.slice(Math.max(0, j - 60), j);
+        const scale = nxScale(train, days.slice(j - 10, j));
+        const prior = days.slice(0, j);
+        for (let k = 0; k < 8; k++) {
+          const a = days[j][k];
+          const b = nxBand(train, k, scale);
+          covN += 1;
+          if (a >= b.lo && a <= b.hi) covHit += 1;
+          const share = prior.filter((r) => r[k] > 0).length / prior.length;
+          if (a !== 0 && share !== 0.5) rec[k].push((share > 0.5) === (a > 0));
+        }
+      }
+      const train = days.slice(-60);
+      const scale = nxScale(train, days.slice(-10));
+      const rate = (arr) => (arr.length ? arr.filter(Boolean).length / arr.length : null);
+      const slots = rec.map((r, k) => {
+        const h = Math.floor(r.length / 2);
+        const acc = rate(r);
+        const a1 = rate(r.slice(0, h));
+        const a2 = rate(r.slice(h));
+        const share = days.filter((d) => d[k] > 0).length / days.length;
+        // 命中率要比 50% 高出足够多才算数：次数越少要求越高（单侧 90% 置信下限 > 50%，40 天约要 61%，90 天约要 57%）
+        const need = r.length ? 0.5 + 1.28 * Math.sqrt(0.25 / r.length) : 1;
+        const ok = r.length >= 25 && acc > need && a1 >= 0.5 && a2 >= 0.5 && share !== 0.5;
+        return { ...nxBand(train, k, scale), share, acc, a1, a2, n: r.length, need, dir: ok ? (share > 0.5 ? 1 : -1) : 0 };
+      });
+      const m = { slots, cov: covHit / covN, covN, nDays: days.length, from: full[0].date, to: full[full.length - 1].date, scale };
+      idCtx.nx[code] = { key, m };
+      return m;
+    }
+
+    function nxSlotLabel(k) { return `${ID_START[k]}～${ID_END[k]}`; }
+
+    function nxRangeHtml(s, base, label) {
+      let t = `80% 的时候涨跌在 ${idPct(s.lo)}～${idPct(s.hi)}（中位数 ${idPct(s.mid)}）`;
+      if (base > 0) t += `，${label} ${base.toFixed(3)} 算就是 ${(base * (1 + s.lo)).toFixed(3)}～${(base * (1 + s.hi)).toFixed(3)}`;
+      return t + "。";
+    }
+
+    function nxDirHtml(s) {
+      const pc = (v) => Math.round(v * 100) + "%";
+      if (s.dir) {
+        const w = s.dir > 0 ? "涨" : "跌";
+        return `方向：<b>偏${w}</b>。以前 ${pc(s.share)} 的日子这半小时收涨；逐日检验"猜${w}"猜对 ${pc(s.acc)}（${s.n} 天，前后两段 ${pc(s.a1)} / ${pc(s.a2)}），每 10 次还会错 ${Math.round((1 - s.acc) * 10)} 次左右。`;
+      }
+      const why = s.n < 25 ? `能检验的只有 ${s.n} 天，太少`
+        : s.acc < 0.55 ? `逐日检验只猜对 ${pc(s.acc)}，和抛硬币差不多`
+        : s.acc <= s.need ? `逐日检验猜对 ${pc(s.acc)}，但只有 ${s.n} 天，至少要 ${pc(s.need)} 才能排除运气`
+        : `逐日检验猜对 ${pc(s.acc)}，但前后两段不稳定（${pc(s.a1)} / ${pc(s.a2)}）`;
+      return `方向：判断不了。以前 ${pc(s.share)} 的日子这半小时收涨；${why}。`;
+    }
+
+    function idRenderNext(code, now) {
+      const box = document.getElementById("id-next");
+      const noteEl = document.getElementById("id-next-note");
+      if (!box || !noteEl) return;
+      const m = nxModel(code, now);
+      if (!m) {
+        box.innerHTML = `<div class="muted">${idCtx.loading[code] ? "正在拉取分钟K…" : "分钟K暂时拉不到（或不到 40 个完整交易日），暂时算不了。"}</div>`;
+        noteEl.textContent = "";
+        return;
+      }
+      const hm = hmOf(now);
+      const today = ymd(now);
+      const q = quoteStocks[code] || {};
+      const price = Number(q.price);
+      // 只认拉数据时已经走完至少 30 秒的K线，避免把还没走完的那根当成完整的
+      const fetchedToday = idCtx.at[code] && ymd(new Date(idCtx.at[code])) === today;
+      const doneHm = fetchedToday ? hmOf(new Date(idCtx.at[code] - 30000)) : "99:99";
+      const bars = ((idCtx.data[code].m30.find((x) => x.date === today) || {}).bars || []).filter((b) => b.t <= hm && b.t <= doneHm);
+      const inSession = isWeekdayOf(now) && hm >= "09:30" && hm < "15:00";
+      const opened = Number(q.open) > 0 || bars.length > 0;
+      const cur = inSession ? idSlotAt(hm) : -1;
+      const parts = [];
+      const block = (title, body) => parts.push(`<div class="d"${parts.length ? ' style="margin-top:8px"' : ""}>${title}</div>${body}`);
+      if (inSession && !opened) {
+        block("今天还没有成交", '<div class="muted">可能停牌，有成交后再预估。</div>');
+      } else {
+        if (cur >= 0) {
+          const s = m.slots[cur];
+          const left = Math.max(0, ID_MIN[cur] - idTradingMin(now));
+          let base = null;
+          if (cur === 0) base = Number(q.open);
+          else {
+            const p = bars.find((b) => b.t === ID_END[cur - 1]);
+            if (p) base = p.c;
+          }
+          let so = "";
+          if (base > 0 && price > 0) {
+            const a = price / base - 1;
+            so = `到现在 ${idPct(a)}，${a >= s.lo && a <= s.hi ? "还在范围内" : "已经超出这个范围"}。`;
+          }
+          block(`这个半小时 ${nxSlotLabel(cur)}（还剩 ${left} 分钟）`, `<div>${nxRangeHtml(s, base, "按这半小时开始时的价格")}${so}</div><div>${nxDirHtml(s)}</div>`);
+        }
+        let nk = -1;
+        let title = "";
+        let base = null;
+        if (!isWeekdayOf(now) || hm >= "15:00") { nk = 0; title = "下个交易日第一个半小时 9:30～10:00（相对开盘价）"; }
+        else if (hm < "09:30") { nk = 0; title = "今天第一个半小时 9:30～10:00（相对开盘价）"; }
+        else if (cur < 0) { nk = 4; title = `午休后第一个半小时 ${nxSlotLabel(4)}`; base = price; }
+        else if (cur < 7) { nk = cur + 1; title = `下一个半小时 ${nxSlotLabel(nk)}${cur === 3 ? "（午休后）" : ""}`; base = price; }
+        if (nk >= 0) {
+          const s = m.slots[nk];
+          block(title, `<div>${nxRangeHtml(s, base, "按现价")}</div><div>${nxDirHtml(s)}</div>`);
+        } else {
+          parts.push('<div class="muted" style="margin-top:8px">这是今天最后一个半小时，下一个半小时是下个交易日的 9:30～10:00。</div>');
+        }
+      }
+      // 今天已经走完的半小时：用上面同一套范围和方向对照（范围只用今天之前的数据算，是公平的检验）
+      const done = [];
+      for (const b of bars) {
+        const k = ID_END.indexOf(b.t);
+        if (k < 0) continue;
+        const p = k === 0 ? null : bars.find((x) => x.t === ID_END[k - 1]);
+        const a = k === 0 ? b.c / b.o - 1 : p ? b.c / p.c - 1 : null;
+        if (a != null) done.push({ k, a });
+      }
+      if (done.length) {
+        const inside = done.filter((x) => x.a >= m.slots[x.k].lo && x.a <= m.slots[x.k].hi).length;
+        const called = done.filter((x) => m.slots[x.k].dir && x.a !== 0);
+        const right = called.filter((x) => (x.a > 0) === (m.slots[x.k].dir > 0)).length;
+        parts.push(`<div class="muted" style="margin-top:8px">今天已经走完 ${done.length} 个半小时：${inside} 个落在 80% 范围内；${called.length ? `给了方向的 ${called.length} 个里猜对 ${right} 个` : "都没有给方向"}。</div>`);
+      }
+      box.innerHTML = parts.join("");
+      noteEl.textContent =
+        `怎么算的：幅度用最近 60 个交易日同一个半小时的真实涨跌，取 10%、50%、90% 分位，再按最近 10 天的波动大小缩放（最近 10 天的波动是这 60 天的 ${m.scale.toFixed(2)} 倍）。` +
+        `方向只在逐日检验（每天只用它之前的数据去猜，平盘的不算）猜对的比例比 50% 高出足够多（次数越少要求越高，40 天约要 61%，90 天约要 57%）、前后两段都不低于 50% 时才给；8 个半小时分别检验，难免有个别是碰巧。` +
+        `逐日检验下来，80% 范围实际覆盖了 ${Math.round(m.cov * 100)}%（${m.covN} 个半小时）。这是统计范围，不保证某一个半小时一定落在里面。数据：新浪 30 分钟K，${m.nDays} 个完整交易日（${m.from}～${m.to}）。`;
+    }
+
+    /** 从实时点往后画：当前没走完的半小时，再加紧接着的下一档。幅度是相对该段起点的历史区间，换算成相对开盘的涨跌。 */
+    function idForecastSeries(code, now, path) {
+      if (!path || !(path.open > 0)) return null;
+      const m = nxModel(code, now);
+      if (!m) return null;
+      const hm = hmOf(now);
+      if (!isWeekdayOf(now) || hm < "09:30" || hm >= "15:00") return null;
+      const q = quoteStocks[code] || {};
+      const price = Number(q.price);
+      const liveMin = path.live ? path.live.min : idTradingMin(now);
+      const liveV = path.live ? path.live.v : (path.pts.length ? path.pts[path.pts.length - 1].v : null);
+      if (liveV == null) return null;
+      const today = ymd(now);
+      const bars = ((idCtx.data[code].m30.find((x) => x.date === today) || {}).bars || []);
+      const cur = idSlotAt(hm);
+      const cum = (base, ret) => base * (1 + ret) / path.open - 1;
+      const pts = [];
+      const pushSlot = (k, base) => {
+        if (!(base > 0) || k < 0 || k > 7) return;
+        if (ID_MIN[k] <= liveMin) return;
+        const s = m.slots[k];
+        pts.push({
+          min: ID_MIN[k],
+          lo: cum(base, s.lo),
+          mid: cum(base, s.mid),
+          hi: cum(base, s.hi),
+          dir: s.dir,
+          name: nxSlotLabel(k),
+        });
+      };
+      if (cur >= 0) {
+        const base = cur === 0 ? path.open : ((bars.find((b) => b.t === ID_END[cur - 1]) || {}).c);
+        pushSlot(cur, base > 0 ? base : (price > 0 ? price : path.open * (1 + liveV)));
+      }
+      const nextK = cur >= 0 ? cur + 1 : (hm < "13:00" ? 4 : -1);
+      if (nextK >= 0 && nextK <= 7) {
+        const base = price > 0 ? price : path.open * (1 + liveV);
+        pushSlot(nextK, base);
+      }
+      if (!pts.length) return null;
+      return { min: liveMin, v: liveV, pts };
+    }
+
+    function idRender() {
+      const todayEl = document.getElementById("id-today");
+      if (!todayEl) return;
+      const code = idCtx.code;
+      const now = new Date();
+      for (const b of document.querySelectorAll("#id-tabs button")) b.classList.toggle("on", b.dataset.code === code);
+      const st = idStats(code, now);
+      idRenderNext(code, now);
+      const barsEl = document.getElementById("id-bars");
+      const ampmEl = document.getElementById("id-ampm");
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      if (!st) {
+        idDisposeCharts();
+        const msg = idCtx.loading[code] ? "正在拉取分钟K…" : "分钟K暂时拉不到，稍后自动重试";
+        todayEl.innerHTML = `<p class="hint">${msg}</p>`;
+        barsEl.innerHTML = "";
+        ampmEl.innerHTML = "";
+        set("id-today-note", ""); set("id-bars-note", ""); set("id-src", "");
+        return;
+      }
+      const path = idTodayPath(code, now);
+      const forecast = idForecastSeries(code, now, path);
+      if (window.echarts) {
+        const todayChart = idMountChart(todayEl, "today");
+        const barsChart = idMountChart(barsEl, "bars");
+        todayChart && todayChart.setOption(idOptionToday(st, path, forecast), true);
+        barsChart && barsChart.setOption(idOptionBars(st), true);
+      } else {
+        todayEl.innerHTML = `<p class="hint">ECharts 未加载，请刷新页面重试。</p>`;
+        barsEl.innerHTML = "";
+      }
+      set("id-today-note",
+        (path ? "红线是今天已经走完的 30 分钟K。橙色点是实时现价。" : "今天还没开盘或休市，图里只有历史范围。") +
+        (forecast ? "蓝色虚线和浅蓝带是还没走完的这一档、以及紧接着的下一档半小时统计区间（中位和中间 80%），不是已经发生的价格；标了偏涨或偏跌才表示方向检验过关。" : "") +
+        `灰色带是过去 ${st.n30} 个交易日里，开盘后到每个时间点的涨跌落在中间 80% 的范围；灰虚线是中位数。`);
+      const big = st.seg.reduce((a, s, k) => (Math.abs(s.mean) > Math.abs(a.s.mean) ? { s, k } : a), { s: st.seg[0], k: 0 });
+      set("id-bars-note",
+        `柱子是过去 ${st.n30} 个交易日每个半小时的平均涨跌，下面是这半小时收涨的天数占比。实心表示前后两段时间方向一致，浅色表示前后方向相反、不可靠。` +
+        `平均值最大的是 ${ID_START[big.k]}～${ID_END[big.k]}，${idPct(big.s.mean)}；平均值不等于每天都这样，同一个半小时涨的日子也不少。`);
+      const pc = (p) => (p == null ? "—" : Math.round(p * 100) + "%");
+      const coin = (p) => p != null && Math.abs(p - 0.5) < 0.05;
+      const items = [
+        `上午（开盘到 11:30）收涨的日子占 ${pc(st.amUp)}，下午（11:30 到收盘）收涨的占 ${pc(st.pmUp)}（${st.n60} 个交易日）。`,
+        `上午涨的日子，下午也涨的占 ${pc(st.pmAfterUp)}（${st.nUp} 天）；上午跌的日子，下午涨的占 ${pc(st.pmAfterDown)}（${st.nDown} 天）。`,
+      ];
+      const b = st.best;
+      items.push(b.all < 0.55
+        ? `用上午猜下午，最好的猜法"${b.name}"过去 ${st.nValid} 天也只猜对 ${pc(b.all)}（前半段 ${pc(b.h1)}，后半段 ${pc(b.h2)}），和抛硬币差不多，这只ETF的下午涨跌没法提前判断。`
+        : `用上午猜下午，最好的猜法是"${b.name}"：过去 ${st.nValid} 天猜对 ${pc(b.all)}（前半段 ${pc(b.h1)}，后半段 ${pc(b.h2)}），每 10 天还会错 ${Math.round((1 - b.all) * 10)} 天左右。`);
+      if (path && path.am != null) {
+        const p = path.am > 0 ? st.pmAfterUp : st.pmAfterDown;
+        const n = path.am > 0 ? st.nUp : st.nDown;
+        items.push(`今天上午 ${idPct(path.am)}。历史上上午${path.am > 0 ? "涨" : "跌"}的 ${n} 天里，下午涨的占 ${pc(p)}${coin(p) ? "，和抛硬币差不多" : ""}。这是过去的比例，不是对今天下午的保证。`);
+      } else if (path && tradingNow(now)) {
+        items.push("今天上午还没结束。11:30 以后，这里会显示今天上午的实际涨跌，以及历史上同样情况下午的表现。");
+      }
+      ampmEl.innerHTML = items.map((t) => `<li>${t}</li>`).join("");
+      set("id-src", `数据：新浪分钟K。30 分钟K 共 ${st.n30} 个完整交易日（${st.from30}～${st.to30}），60 分钟K 共 ${st.n60} 个（${st.from60}～${st.to60}）；停牌或缺数据的日子不算。盘中每 10 分钟重新拉取，统计随之更新。`);
+    }
+
+    document.getElementById("id-tabs")?.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-code]");
+      if (!btn) return;
+      idCtx.code = btn.dataset.code;
+      idRender();
+      idRefresh(idCtx.code, false).catch(() => {});
+    });
+
+    window.addEventListener("resize", () => {
+      for (const key of ["today", "bars"]) {
+        const c = idCtx.charts[key];
+        if (c) c.resize();
+      }
+    });
+
+    function renderEtfQuotes() {
+      const grid = document.getElementById("etf-quote-grid");
+      if (!grid) return;
+      grid.innerHTML = ETF_CODES.map((code) => {
+        const q = quoteStocks[code] || {};
+        const meta = ETF_META[code];
+        const cls = pctClass(q.change_pct);
+        const price = q.price != null ? Number(q.price).toFixed(3) : "—";
+        const openTxt = q.open != null ? Number(q.open).toFixed(3) : "—";
+        const openPctTxt = q.open_pct != null ? fmtPct(q.open_pct) : "—";
+        const bucket = openBucket(q.open_pct);
+        return `<div class="etf-card ${cls}">
+          <div class="code">${code}<span class="badge">${meta.t0 ? "真T+0" : "T+1底仓T"}</span></div>
+          <div class="title">${meta.name}</div>
+          <div class="price ${cls}">${price} <span style="font-size:16px">${fmtPct(q.change_pct)}</span></div>
+          <div class="meta-row">
+            <span>${q.open != null ? `开盘 ${openTxt}（${openPctTxt} · ${bucket}）` : (q.price != null && tradingNow() ? "开盘 —（还没成交，可能停牌）" : "开盘 —")}</span>
+            <span>昨收 ${q.prev_close != null ? Number(q.prev_close).toFixed(3) : "—"}</span>
+          </div>
+        </div>`;
+      }).join("");
+      const when = quoteMeta.updated_at || "";
+      const sess = quoteMeta.market_session ? "盘中" : "休市";
+      document.getElementById("etf-quote-time").textContent = when
+        ? `ETF行情 ${when} · ${sess}（延迟供参考，不构成投资建议）`
+        : `ETF行情 · ${sess}`;
+      renderEtfKAdvice();
+      renderEtfTip();
+    }
+
+    function renderEtfAll() {
+      renderEtfQuotes();
+      renderEtfKAdvice();
+      renderEtfTip();
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById("view-posts").hidden = view !== "posts";
+      document.getElementById("view-etf").hidden = view !== "etf";
+      for (const btn of document.querySelectorAll("#main-tabs button")) {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      }
+      if (view === "etf") {
+        renderEtfAll();
+        loadEtfKAdvice().catch(() => {});
+        refreshTAll(true);
+        refreshWeek(false).catch(() => {});
+        idRefresh(idCtx.code, false).catch(() => {});
+      }
+    }
+
+    setInterval(() => {
+      if (currentView === "etf") renderEtfTip();
+    }, 20000);
+
+    // 正T 买入提示：不管在哪个标签页都在后台盯，到价才能及时提醒
+    setInterval(() => {
+      if (tradingNow()) refreshTAll(false);
+      else Promise.all([refreshTAmp(), refreshSAmp()]).catch(() => {}).finally(() => { renderTBuyTip(); renderSSellTip(); });
+      refreshWeek(false).catch(() => {});
+      renderWeek();
+      idRefresh(idCtx.code, false).catch(() => {});
+      idRender();
+    }, 20000);
+
+    document.getElementById("main-tabs").addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-view]");
+      if (!btn) return;
+      switchView(btn.dataset.view);
+    });
+
+    async function load() {
+      const res = await fetch("data.json?t=" + Date.now());
+      render(await res.json());
+      await loadSignals();
+      await loadEtfKAdvice();
+    }
+
+    async function loadQuotes() {
+      if (quoteLoading) return;
+      quoteLoading = true;
+      const seq = ++quoteLoadSeq;
+      try {
+        const tryLive = async () => {
+          try {
+            return await fetchQuotesLive(seq);
+          } catch (_) {
+            return false;
+          }
+        };
+        const tryTencent = async () => {
+          try {
+            return await fetchQuotesTencent(seq);
+          } catch (_) {
+            return false;
+          }
+        };
+        const tryApi = async () => {
+          try {
+            return await fetchQuotesFromServer(seq);
+          } catch (_) {
+            return false;
+          }
+        };
+
+        // 已锁定东财直连时优先续用；连续失败则换源
+        if (quoteSourceMode === "eastmoney-live" && liveFailStreak < 3) {
+          if (await tryLive()) {
+            liveFailStreak = 0;
+            return;
+          }
+          liveFailStreak += 1;
+        }
+        if (quoteSourceMode === "tencent-live") {
+          if (await tryTencent()) return;
+        }
+        if (quoteSourceMode === "api" || quoteSourceMode === "eastmoney" || quoteSourceMode === "tencent") {
+          if (await tryApi()) return;
+        }
+
+        if (await tryLive()) {
+          quoteSourceMode = "eastmoney-live";
+          liveFailStreak = 0;
+          return;
+        }
+        if (await tryTencent()) {
+          quoteSourceMode = "tencent-live";
+          return;
+        }
+        if (await tryApi()) {
+          quoteSourceMode = "api";
+          return;
+        }
+        // 不再回落 quotes.json：本地快照延迟大、不准
+      } finally {
+        quoteLoading = false;
+      }
+    }
+
+    function startDataPolling() {
+      setInterval(() => load().catch(() => {}), 60000);
+    }
+
+    function startQuotePolling(ms) {
+      const interval = ms || (quoteMeta.interval_seconds || 12) * 1000;
+      setInterval(() => loadQuotes().catch(() => {}), interval);
+    }
+
+    function startSse() {
+      if (!window.EventSource) return;
+      const es = new EventSource("/events");
+      es.addEventListener("update", () => {
+        load().catch(() => {});
+        loadQuotes().catch(() => {});
+        const status = document.getElementById("status");
+        status.textContent = "刚同步新内容";
+        setTimeout(() => { status.textContent = "监控中"; }, 4000);
+      });
+      es.addEventListener("error", () => es.close());
+    }
+
+    load()
+      .then(() => loadQuotes())
+      .then(() => {
+        refreshTAll(true);
+        refreshWeek(true).catch(() => {});
+        idRefresh("510300", true).catch(() => {});
+        startQuotePolling(15000);
+        startDataPolling();
+        startSse();
+      })
+      .catch((err) => {
+        feed.innerHTML = `<p class="empty">读不到数据：${err.message}</p>`;
+      });
+  </script>
+</body>
+</html>
