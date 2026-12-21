@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21 13:32:03",
+  "updated_at": "2026-12-21 15:03:30",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
@@ -7,7 +7,7 @@
     "t1_sample": 0,
     "t1_win_rate": null,
     "avg_max_up": 4.39,
-    "avg_max_down": -2.98,
+    "avg_max_down": -3.32,
     "live_count": 2
   },
   "signals": [
@@ -26,9 +26,9 @@
       "baseline_source": "5分钟 2026-12-21 13:05 开",
       "metrics": {
         "max_up_pct": 0.0,
-        "max_down_pct": -3.33,
-        "day_close_pct": -2.08,
-        "live_pct": -2.08,
+        "max_down_pct": -4.02,
+        "day_close_pct": -2.24,
+        "live_pct": -2.24,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
@@ -52,8 +52,8 @@
       "metrics": {
         "max_up_pct": 8.79,
         "max_down_pct": -2.62,
-        "day_close_pct": 6.53,
-        "live_pct": 6.53,
+        "day_close_pct": 6.35,
+        "live_pct": 6.35,
         "t1_open_pct": null,
         "t1_close_pct": null,
         "t3_close_pct": null
