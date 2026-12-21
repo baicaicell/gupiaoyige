@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-21 11:29:26",
-  "fetched_at": "2026-12-21 11:29:26",
-  "quote_market_at": "2026-12-21 11:29:22",
+  "updated_at": "2026-12-21 13:33:50",
+  "fetched_at": "2026-12-21 13:33:50",
+  "quote_market_at": "2026-12-21 13:33:46",
   "market_session": true,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
@@ -9,99 +9,90 @@
   "stocks": {
     "002268": {
       "name": "电科网安",
-      "price": 30.33,
-      "change_pct": 10.01,
-      "change_amt": 2.76,
+      "price": 29.66,
+      "change_pct": 7.58,
+      "change_amt": 2.09,
       "open": 27.88,
       "prev_close": 27.57,
       "open_pct": 1.12
     },
+    "002583": {
+      "name": "海能达",
+      "price": 11.28,
+      "change_pct": 10.05,
+      "change_amt": 1.03,
+      "open": 11.28,
+      "prev_close": 10.25,
+      "open_pct": 10.05
+    },
+    "002467": {
+      "name": "二六三",
+      "price": 8.0,
+      "change_pct": 3.49,
+      "change_amt": 0.27,
+      "open": 7.7,
+      "prev_close": 7.73,
+      "open_pct": -0.39
+    },
     "600877": {
       "name": "电科芯片",
-      "price": 14.57,
-      "change_pct": 2.9,
-      "change_amt": 0.41,
+      "price": 14.38,
+      "change_pct": 1.55,
+      "change_amt": 0.22,
       "open": 14.16,
       "prev_close": 14.16,
       "open_pct": 0.0
     },
     "002017": {
       "name": "东信和平",
-      "price": 19.66,
-      "change_pct": 6.5,
-      "change_amt": 1.2,
+      "price": 19.24,
+      "change_pct": 4.23,
+      "change_amt": 0.78,
       "open": 18.48,
       "prev_close": 18.46,
       "open_pct": 0.11
     },
     "002685": {
       "name": "华东重机",
-      "price": 7.38,
-      "change_pct": 5.43,
-      "change_amt": 0.38,
+      "price": 7.33,
+      "change_pct": 4.71,
+      "change_amt": 0.33,
       "open": 7.26,
       "prev_close": 7.0,
       "open_pct": 3.71
     },
     "002642": {
       "name": "荣联科技",
-      "price": 11.13,
-      "change_pct": 0.36,
-      "change_amt": 0.04,
+      "price": 11.57,
+      "change_pct": 4.33,
+      "change_amt": 0.48,
       "open": 11.04,
       "prev_close": 11.09,
       "open_pct": -0.45
     },
     "600261": {
       "name": "阳光照明",
-      "price": 3.66,
-      "change_pct": 1.67,
-      "change_amt": 0.06,
+      "price": 3.67,
+      "change_pct": 1.94,
+      "change_amt": 0.07,
       "open": 3.59,
       "prev_close": 3.6,
       "open_pct": -0.28
     },
-    "000721": {
-      "name": "西安饮食",
-      "price": 10.43,
-      "change_pct": 0.0,
-      "change_amt": 0.0,
-      "open": 10.12,
-      "prev_close": 10.43,
-      "open_pct": -2.97
-    },
-    "000158": {
-      "name": "常山北明",
-      "price": 18.93,
-      "change_pct": 1.77,
-      "change_amt": 0.33,
-      "open": 18.63,
-      "prev_close": 18.6,
-      "open_pct": 0.16
-    },
-    "600410": {
-      "name": "华胜天成",
-      "price": 21.06,
-      "change_pct": 0.53,
-      "change_amt": 0.11,
-      "open": 21.05,
-      "prev_close": 20.95,
-      "open_pct": 0.48
-    },
     "510300": {
       "name": "沪深300ETF华泰柏瑞",
-      "price": 4.078,
-      "change_pct": 0.0,
-      "change_amt": 0.0,
+      "price": 4.07,
+      "change_pct": -0.2,
+      "change_amt": -0.008,
       "open": 4.074,
       "prev_close": 4.078,
       "open_pct": -0.1
     },
     "513310": {
       "name": "中韩半导体ETF华泰柏瑞",
-      "price": 3.783,
-      "change_pct": 1.69,
-      "change_amt": 0.063,
+      "price": 3.762,
+      "change_pct": 1.13,
+      "change_amt": 0.042,
       "open": 3.742,
       "prev_close": 3.72,
       "open_pct": 0.59
