@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-21 15:01:04",
-  "fetched_at": "2026-12-21 15:01:04",
-  "quote_market_at": "2026-12-21 15:00:58",
+  "updated_at": "2026-12-21 16:10:59",
+  "fetched_at": "2026-12-21 16:10:59",
+  "quote_market_at": "2026-12-21 16:10:39",
   "market_session": false,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
@@ -15,6 +15,15 @@
       "open": 27.88,
       "prev_close": 27.57,
       "open_pct": 1.12
+    },
+    "002086": {
+      "name": "东方海洋",
+      "price": 5.77,
+      "change_pct": -6.94,
+      "change_amt": -0.43,
+      "open": 5.64,
+      "prev_close": 6.2,
+      "open_pct": -9.03
     },
     "002583": {
       "name": "海能达",
@@ -69,33 +78,6 @@
       "open": 3.59,
       "prev_close": 3.6,
       "open_pct": -0.28
-    },
-    "000721": {
-      "name": "西安饮食",
-      "price": 10.83,
-      "change_pct": 3.84,
-      "change_amt": 0.4,
-      "open": 10.12,
-      "prev_close": 10.43,
-      "open_pct": -2.97
-    },
-    "000158": {
-      "name": "常山北明",
-      "price": 18.79,
-      "change_pct": 1.02,
-      "change_amt": 0.19,
-      "open": 18.63,
-      "prev_close": 18.6,
-      "open_pct": 0.16
-    },
-    "600410": {
-      "name": "华胜天成",
-      "price": 21.0,
-      "change_pct": 0.24,
-      "change_amt": 0.05,
-      "open": 21.05,
-      "prev_close": 20.95,
-      "open_pct": 0.48
     },
     "510300": {
       "name": "沪深300ETF华泰柏瑞",
