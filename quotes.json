@@ -1,126 +1,29 @@
 {
-  "updated_at": "2026-12-22 14:36:35",
-  "fetched_at": "2026-12-22 14:36:35",
-  "quote_market_at": "2026-12-22 14:36:32",
+  "updated_at": "2026-12-22 14:39:58",
+  "fetched_at": "2026-12-22 14:39:58",
+  "quote_market_at": "2026-12-22 14:39:56",
   "market_session": true,
   "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
   "error": null,
   "stocks": {
-    "002268": {
-      "name": "电科网安",
-      "price": 27.45,
-      "change_pct": -7.42,
-      "change_amt": -2.2,
-      "open": 29.35,
-      "prev_close": 29.65,
-      "open_pct": -1.01
-    },
-    "003029": {
-      "name": "吉大正元",
-      "price": 23.52,
-      "change_pct": -0.63,
-      "change_amt": -0.15,
-      "open": 26.04,
-      "prev_close": 23.67,
-      "open_pct": 10.01
-    },
-    "600571": {
-      "name": "信雅达",
-      "price": 11.43,
-      "change_pct": 2.6,
-      "change_amt": 0.29,
-      "open": 11.2,
-      "prev_close": 11.14,
-      "open_pct": 0.54
-    },
-    "000555": {
-      "name": "神州信息",
-      "price": 13.09,
-      "change_pct": -9.97,
-      "change_amt": -1.45,
-      "open": 13.92,
-      "prev_close": 14.54,
-      "open_pct": -4.26
-    },
-    "603232": {
-      "name": "格尔软件",
-      "price": 20.71,
-      "change_pct": -10.0,
-      "change_amt": -2.3,
-      "open": 24.0,
-      "prev_close": 23.01,
-      "open_pct": 4.3
-    },
-    "002086": {
-      "name": "东方海洋",
-      "price": 6.2,
-      "change_pct": 7.45,
-      "change_amt": 0.43,
-      "open": 5.95,
-      "prev_close": 5.77,
-      "open_pct": 3.12
-    },
-    "002583": {
-      "name": "海能达",
-      "price": 10.88,
-      "change_pct": -3.55,
-      "change_amt": -0.4,
-      "open": 12.41,
-      "prev_close": 11.28,
-      "open_pct": 10.02
-    },
-    "002467": {
-      "name": "二六三",
-      "price": 7.41,
-      "change_pct": -9.96,
-      "change_amt": -0.82,
-      "open": 7.55,
-      "prev_close": 8.23,
-      "open_pct": -8.26
-    },
-    "600877": {
-      "name": "电科芯片",
-      "price": 13.04,
-      "change_pct": -10.01,
-      "change_amt": -1.45,
-      "open": 13.5,
-      "prev_close": 14.49,
-      "open_pct": -6.83
-    },
-    "002017": {
-      "name": "东信和平",
-      "price": 17.25,
-      "change_pct": -10.02,
-      "change_amt": -1.92,
-      "open": 18.29,
-      "prev_close": 19.17,
-      "open_pct": -4.59
-    },
     "510300": {
       "name": "沪深300ETF华泰柏瑞",
-      "price": 4.031,
-      "change_pct": -0.84,
-      "change_amt": -0.034,
+      "price": 4.029,
+      "change_pct": -0.89,
+      "change_amt": -0.036,
       "open": 4.06,
       "prev_close": 4.065,
       "open_pct": -0.12
     },
     "513310": {
       "name": "中韩半导体ETF华泰柏瑞",
-      "price": 3.627,
-      "change_pct": -3.31,
-      "change_amt": -0.124,
+      "price": 3.618,
+      "change_pct": -3.55,
+      "change_amt": -0.133,
       "open": 3.699,
       "prev_close": 3.751,
       "open_pct": -1.39
-    },
-    "885730": {
-      "name": "量子科技",
-      "price": null,
-      "change_pct": null,
-      "change_amt": null,
-      "error": "暂无行情"
     }
   }
 }
