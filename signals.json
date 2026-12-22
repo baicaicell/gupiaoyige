@@ -1,16 +1,91 @@
 {
-  "updated_at": "2026-12-21 21:28:45",
+  "updated_at": "2026-12-22 09:40:07",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 2,
-    "t1_sample": 0,
-    "t1_win_rate": null,
-    "avg_max_up": 4.39,
-    "avg_max_down": -3.34,
-    "live_count": 2
+    "signal_count": 5,
+    "t1_sample": 2,
+    "t1_win_rate": 50.0,
+    "avg_max_up": 2.43,
+    "avg_max_down": -5.71,
+    "live_count": 3
   },
   "signals": [
+    {
+      "code": "003029",
+      "name": "吉大正元",
+      "action": "买入",
+      "evidence": "语境推断",
+      "post_id": "2437099144",
+      "post_date": "2026-12-21",
+      "post_time": "21:26",
+      "post_at": "2026-12-21 21:26",
+      "baseline_rule": "盘后/休市，用下一开盘",
+      "baseline_at": "2026-12-22 09:30",
+      "baseline_price": 26.04,
+      "baseline_source": "5分钟 2026-12-22 09:35 开",
+      "metrics": {
+        "max_up_pct": 0.0,
+        "max_down_pct": -7.14,
+        "day_close_pct": -5.8,
+        "live_pct": -5.8,
+        "t1_open_pct": null,
+        "t1_close_pct": null,
+        "t3_close_pct": null
+      },
+      "path_label": "跟亏",
+      "status": "进行中"
+    },
+    {
+      "code": "000555",
+      "name": "神州信息",
+      "action": "买入",
+      "evidence": "语境推断",
+      "post_id": "2437099144",
+      "post_date": "2026-12-21",
+      "post_time": "21:26",
+      "post_at": "2026-12-21 21:26",
+      "baseline_rule": "盘后/休市，用下一开盘",
+      "baseline_at": "2026-12-22 09:30",
+      "baseline_price": 13.92,
+      "baseline_source": "5分钟 2026-12-22 09:35 开",
+      "metrics": {
+        "max_up_pct": 1.36,
+        "max_down_pct": -5.96,
+        "day_close_pct": -5.96,
+        "live_pct": -5.96,
+        "t1_open_pct": null,
+        "t1_close_pct": null,
+        "t3_close_pct": null
+      },
+      "path_label": "跟亏",
+      "status": "进行中"
+    },
+    {
+      "code": "603232",
+      "name": "格尔软件",
+      "action": "买入",
+      "evidence": "语境推断",
+      "post_id": "2437099144",
+      "post_date": "2026-12-21",
+      "post_time": "21:26",
+      "post_at": "2026-12-21 21:26",
+      "baseline_rule": "盘后/休市，用下一开盘",
+      "baseline_at": "2026-12-22 09:30",
+      "baseline_price": 24.0,
+      "baseline_source": "5分钟 2026-12-22 09:35 开",
+      "metrics": {
+        "max_up_pct": 2.0,
+        "max_down_pct": -8.83,
+        "day_close_pct": -8.25,
+        "live_pct": -8.25,
+        "t1_open_pct": null,
+        "t1_close_pct": null,
+        "t3_close_pct": null
+      },
+      "path_label": "跟亏",
+      "status": "进行中"
+    },
     {
       "code": "002268",
       "name": "电科网安",
@@ -26,15 +101,15 @@
       "baseline_source": "5分钟 2026-12-21 13:05 开",
       "metrics": {
         "max_up_pct": 0.0,
-        "max_down_pct": -4.06,
+        "max_down_pct": -4.02,
         "day_close_pct": -2.24,
-        "live_pct": -2.24,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
+        "live_pct": null,
+        "t1_open_pct": -3.23,
+        "t1_close_pct": -5.61,
+        "t3_close_pct": -5.61
       },
       "path_label": "跟亏",
-      "status": "进行中"
+      "status": "已观察"
     },
     {
       "code": "002268",
@@ -53,13 +128,13 @@
         "max_up_pct": 8.79,
         "max_down_pct": -2.62,
         "day_close_pct": 6.35,
-        "live_pct": 6.35,
-        "t1_open_pct": null,
-        "t1_close_pct": null,
-        "t3_close_pct": null
+        "live_pct": null,
+        "t1_open_pct": 5.27,
+        "t1_close_pct": 2.69,
+        "t3_close_pct": 2.69
       },
       "path_label": "冲高回落",
-      "status": "进行中"
+      "status": "已观察"
     }
   ]
 }
