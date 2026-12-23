@@ -346,6 +346,26 @@
     .id-chart .id-chart-box { width: 100%; height: 100%; }
     .id-chart .hint { margin: 12px 10px; }
     .id-ampm { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+    .nd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+    .nd-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; font-size: 13px; line-height: 1.6; }
+    .nd-card .nd-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .nd-card .nd-head b { font-size: 14px; }
+    .nd-card .nd-stage { font-size: 12px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line); color: var(--muted); }
+    .nd-card .nd-stage.s-c { border-color: #b9dcc8; color: var(--green); }
+    .nd-card .nd-stage.s-b { border-color: #e6d3aa; color: var(--pin); }
+    .nd-card .nd-row { margin-top: 6px; }
+    .nd-card .nd-row .k { display: inline-block; min-width: 2.6em; font-weight: 700; }
+    .nd-card .nd-big { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .nd-card .nd-big.up { color: var(--red); }
+    .nd-card .nd-big.down { color: var(--green); }
+    .nd-card .muted, .nd-grid .muted { color: var(--muted); font-size: 12px; }
+    .nd-card .nd-acc { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .wk-table .ok { color: var(--ink); font-weight: 700; }
+    .wk-table .bad { color: var(--muted); }
+    .wk-table .up { color: var(--red); }
+    .wk-table .down { color: var(--green); }
+    #nd-track td { line-height: 1.45; }
+    #nd-track .px { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -441,9 +461,20 @@
         <p class="detail" style="margin:8px 0 0;font-size:12px" id="s-sell-note">需要先有 513310 底仓（先卖后买）。日K回测（开盘卖出，涨 1 倍振幅止损，收盘买回，扣万1手续费）：近一年跳空超过 ±2% 的 102 天，胜率 58%，平均每次 +0.80%，最差 −6.26%；上市以来 145 天，胜率 54%，平均 +0.62%。近70天的30分钟K只有 +0.19%，最近偏弱。不做正T：近6周14次，胜率21%。溢价 ≥10% 或事件日只卖一半，这条是风控规则，没有回测过。不保证盈利。</p>
       </section>
 
+      <section class="etf-panel" id="etf-nextday">
+        <h2>下一个交易日 · 开盘和全天涨跌预估</h2>
+        <p class="hint">A 股收盘后，美股和韩国股市还在交易，这段时间的真实涨跌是估算下一个交易日最有用的信息：美股收盘（北京时间约 5:00）后估一次，韩国 8:00 开盘后再修正一次。513100、513500、513050 主要跟隔夜美股，不用韩国修正。模型每天用过去 250 个交易日重新拟合；下面写的准确率都是逐日检验出来的：每天只用当时能拿到的数据去估，再和第二天的真实结果对比。QDII 开盘还会受溢价影响，估价不等于美股涨跌幅。</p>
+        <div class="nd-grid" id="nd-grid"><div class="muted">正在拉取日K和美股数据…</div></div>
+        <h3 class="wk-h">最近半个月 · 预估 vs 实际</h3>
+        <div class="wk-scroll"><table class="wk-table" id="nd-track"></table></div>
+        <h3 class="wk-h">最近半个月 · 纳指 / 标普 / 中概</h3>
+        <div class="wk-scroll"><table class="wk-table" id="nd-track-us"></table></div>
+        <p class="hint" id="nd-note" style="margin-top:8px"></p>
+      </section>
+
       <section class="etf-panel" id="etf-week">
         <h2>未来一周 · 计划与每日复盘</h2>
-        <p class="hint">这里不预测每天是涨还是跌，没有方法能保证这种判断每次都对。这里只放能核实的内容：已公布的事件日程、这类事件日过去的真实表现（附次数），以及每天收盘后的真实涨跌和做T规则结果。</p>
+        <p class="hint">下一个交易日的涨跌预估在上面一栏。再往后的日子没有可靠的方法判断涨跌，这里只放能核实的内容：已公布的事件日程、这类事件日过去的真实表现（附次数），以及每天收盘后的真实涨跌和做T规则结果。</p>
         <h3 class="wk-h">接下来的交易日</h3>
         <p class="hint" id="wk-normal"></p>
         <div class="wk-days" id="wk-plan"></div>
@@ -547,6 +578,13 @@
       "513310": { name: "中韩半导体ETF华泰柏瑞", t0: true },
     };
     const ETF_CODES = Object.keys(ETF_META);
+    // 只加行情和隔夜预估，不纳入原来的做T、买卖带
+    const ND_QUOTE_META = {
+      "513100": { name: "纳指ETF国泰", t0: true },
+      "513500": { name: "标普500ETF博时", t0: true },
+      "513050": { name: "中概互联网ETF易方达", t0: true },
+    };
+    const QUOTE_ETF_META = { ...ETF_META, ...ND_QUOTE_META };
     let currentView = "posts";
     /** @type {{updated_at?: string, summary?: string, note?: string, items?: object[]}|null} */
     let etfKAdvice = null;
@@ -758,8 +796,8 @@
           if (/^\d{6}$/.test(code)) map.set(code, s.name || "");
         }
       }
-      for (const code of ETF_CODES) {
-        map.set(code, ETF_META[code].name);
+      for (const code of Object.keys(QUOTE_ETF_META)) {
+        map.set(code, QUOTE_ETF_META[code].name);
       }
       return map;
     }
@@ -1250,6 +1288,132 @@
       }
     }
 
+    /** 加载一段会给全局变量赋值的脚本（腾讯 _var=、新浪 var x=），返回这个变量的值；拿不到返回 undefined */
+    function loadScriptVar(url, varName, ms) {
+      return new Promise((resolve) => {
+        const s = document.createElement("script");
+        let done = false;
+        let timer = null;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          s.remove();
+          const v = window[varName];
+          try { if (!delete window[varName]) window[varName] = undefined; } catch (_) { window[varName] = undefined; }
+          resolve(v);
+        };
+        timer = setTimeout(finish, ms || 12000);
+        s.onload = finish;
+        s.onerror = finish;
+        s.src = url;
+        document.head.appendChild(s);
+      });
+    }
+
+    /** 腾讯日K：sym 如 sh510300、usSOXX.OQ；fq 为 "" 是不复权，"qfq" 是前复权 */
+    async function qqDailyRows(sym, n, fq) {
+      const v = "qqk_" + Math.random().toString(36).slice(2, 10);
+      const d = await loadScriptVar(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${v}&param=${sym},day,,,${n},${fq}&r=${Date.now()}`, v);
+      const node = d && d.data && d.data[sym];
+      const rows = (node && (node.qfqday || node.day)) || [];
+      return rows
+        .map((r) => ({ date: String(r[0]).slice(0, 10), open: Number(r[1]), close: Number(r[2]), high: Number(r[3]), low: Number(r[4]) }))
+        .filter((k) => k.open > 0 && k.close > 0 && k.high > 0 && k.low > 0);
+    }
+
+    /** A股/ETF 日K（腾讯）：价格用不复权的（3 位小数，和行情软件一致）；分红除息那天按前复权把昨收折算过来，涨跌和振幅不会算错 */
+    async function fetchQqDaily(code, limit) {
+      const sym = qqSymbol(code);
+      const want = limit || 25;
+      const n = Math.min(Math.max(want + 1, 30), 640);
+      const [raw, qfq] = await Promise.all([qqDailyRows(sym, n, ""), qqDailyRows(sym, n, "qfq")]);
+      const qm = new Map(qfq.map((k) => [k.date, k.close]));
+      const r2 = (x) => Math.round(x * 100) / 100; // 和东财一样保留 2 位
+      const out = [];
+      for (let i = 1; i < raw.length; i++) {
+        const k = raw[i];
+        const p = raw[i - 1];
+        let prev = p.close;
+        const q1 = qm.get(k.date);
+        const q0 = qm.get(p.date);
+        if (q1 > 0 && q0 > 0) {
+          const ratio1 = q1 / k.close;
+          const ratio0 = q0 / p.close;
+          if (Math.abs(ratio1 / ratio0 - 1) > 0.005) prev = (p.close * ratio0) / ratio1; // 除息日：昨收换成除息后的口径
+        }
+        out.push({
+          date: k.date, open: k.open, close: k.close, high: k.high, low: k.low, prev_close: prev,
+          amplitude: r2(((k.high - k.low) / prev) * 100),
+          change_pct: r2((k.close / prev - 1) * 100),
+        });
+      }
+      const res = out.slice(-want);
+      res.src = "腾讯";
+      return res;
+    }
+
+    /** 新浪日K（不复权，3 位小数）：腾讯拿不到时用。没有复权信息，分红除息那天的涨跌会算成下跌（510300 一年一次） */
+    async function fetchSinaDaily(code, limit) {
+      const raw = (await idLoadSina(code, 240))
+        .map((r) => ({ date: String(r.day).slice(0, 10), open: Number(r.open), close: Number(r.close), high: Number(r.high), low: Number(r.low) }))
+        .filter((k) => k.open > 0 && k.close > 0 && k.high > 0 && k.low > 0);
+      const r2 = (x) => Math.round(x * 100) / 100;
+      const out = [];
+      for (let i = 1; i < raw.length; i++) {
+        const k = raw[i];
+        const prev = raw[i - 1].close;
+        out.push({ ...k, prev_close: prev, amplitude: r2(((k.high - k.low) / prev) * 100), change_pct: r2((k.close / prev - 1) * 100) });
+      }
+      const res = out.slice(-(limit || 25));
+      res.src = "新浪";
+      return res;
+    }
+
+    /** 日K：腾讯 → 新浪 → 东财（东财日K接口对一部分网络会直接断开）。
+        同一只 10 分钟内只拉一次，几个面板共用，避免请求太多被行情网站拦 */
+    const dailyCache = {};
+    function fetchDailyKlines(code, limit) {
+      const want = limit || 25;
+      let c = dailyCache[code];
+      const now = new Date();
+      // 收盘后要拿到当天最终的K线：15:01 之前拉的缓存，过了 15:01 就作废
+      const preClose = c && ymd(new Date(c.at)) === ymd(now) && hmOf(new Date(c.at)) < "15:01" && hmOf(now) >= "15:01";
+      if (!c || preClose || Date.now() - c.at > 10 * 60 * 1000) {
+        const p = (async () => {
+          for (const [fn, src] of [[fetchQqDaily, "腾讯"], [fetchSinaDaily, "新浪"], [fetchEmDailyKlines, "东方财富"]]) {
+            try {
+              const k = await fn(code, 640);
+              if (k.length >= 30) { k.src = k.src || src; return k; }
+            } catch (_) { /* 换下一个源 */ }
+          }
+          return [];
+        })();
+        c = dailyCache[code] = { at: Date.now(), p };
+        p.then((rows) => { if (!rows.length) c.at = 0; }); // 全失败的不缓存，下次重拉
+      }
+      return c.p.then((rows) => {
+        const r = rows.slice(-want);
+        r.src = rows.src;
+        return r;
+      });
+    }
+
+    /** 美股日K：腾讯（前复权）拿不到时用新浪；sym 如 SOXX.OQ */
+    async function usDailyRows(sym) {
+      let rows = [];
+      try { rows = await qqDailyRows("us" + sym, 640, "qfq"); } catch (_) { rows = []; }
+      if (rows.length > 200) { rows.src = "腾讯"; return rows; }
+      const v = "sinus_" + Math.random().toString(36).slice(2, 10);
+      const d = await loadScriptVar(`https://stock.finance.sina.com.cn/usstock/api/jsonp.php/var%20${v}=/US_MinKService.getDailyK?symbol=${sym.split(".")[0]}&type=daily`, v, 15000);
+      const out = (Array.isArray(d) ? d : [])
+        .map((r) => ({ date: String(r.d).slice(0, 10), open: Number(r.o), close: Number(r.c), high: Number(r.h), low: Number(r.l) }))
+        .filter((k) => k.open > 0 && k.close > 0)
+        .slice(-640);
+      out.src = "新浪";
+      return out;
+    }
+
     function withLivePrice(item) {
       if (!item || !item.code) return item;
       const q = quoteStocks[item.code];
@@ -1286,7 +1450,7 @@
     async function buildKAdviceLive() {
       const items = [];
       for (const code of ETF_CODES) {
-        const klines = await fetchEmDailyKlines(code, 25);
+        const klines = await fetchDailyKlines(code, 25);
         const live = quoteStocks[code] && quoteStocks[code].price;
         items.push(analyzeKlinesLocal(code, klines, live));
       }
@@ -1298,7 +1462,7 @@
       }
       return {
         updated_at: formatLocalTime(),
-        note: "浏览器直连东财近约22日真实日K划买卖带；仅供个人笔记，不构成投资建议。",
+        note: "浏览器直接拉近约22日真实日K（腾讯，拿不到再用东财）划买卖带；仅供个人笔记，不构成投资建议。",
         summary,
         items,
       };
@@ -1551,7 +1715,7 @@
       if (Date.now() - tCtx.ampTry < 120000) return;
       tCtx.ampTry = Date.now();
       try {
-        const info = calcAmp10(await fetchEmDailyKlines(T_CODE, 15));
+        const info = calcAmp10(await fetchDailyKlines(T_CODE, 15));
         if (info.amp10 != null) {
           tCtx.amp = info;
           tCtx.ampDate = today;
@@ -1563,7 +1727,8 @@
         const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const it = ((await res.json()).items || []).find((x) => x.code === T_CODE);
-        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+        // 只认上一个交易日收盘的快照：旧快照里的振幅会一直沿用下去，宁可不用
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof === prevTradingDay(new Date())) {
           tCtx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
           tCtx.ampDate = today;
         }
@@ -1841,7 +2006,7 @@
       if (Date.now() - ctx.ampTry < 120000) return;
       ctx.ampTry = Date.now();
       try {
-        const info = calcAmp10(await fetchEmDailyKlines(code, 15));
+        const info = calcAmp10(await fetchDailyKlines(code, 15));
         if (info.amp10 != null) {
           ctx.amp = info;
           ctx.ampDate = today;
@@ -1852,7 +2017,7 @@
         const res = await fetch("etf_k_advice.json?t=" + Date.now(), { cache: "no-store" });
         if (!res.ok) return;
         const it = ((await res.json()).items || []).find((x) => x.code === code);
-        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof < today) {
+        if (it && Number(it.amp10) > 0 && it.amp10_asof && it.amp10_asof === prevTradingDay(new Date())) {
           ctx.amp = { amp10: Number(it.amp10), prevChg: it.prev_day_change_pct != null ? Number(it.prev_day_change_pct) : null };
           ctx.ampDate = today;
         }
@@ -2042,6 +2207,560 @@
       if (tip.fired && tradingNow(now) && hmOf(now) >= "14:50") tRemindOnce(S_CODE, "14:55 前按市价买回同样数量的 513310，恢复仓位。");
     }
 
+    // ===== 下一个交易日 · 开盘和全天涨跌预估 =====
+    // 研究结论（2024-06～2026-12 的日K逐日检验，每天只用之前的数据）：
+    //  - 前一晚美股要把“跳空”（相对前一天收盘）和“日内”（开盘到收盘）分开用：跳空里有一部分是跟着亚洲盘走的，A股已经反映过；
+    //    日内那段才是 A股收盘后的新信息。513310 用 SOXX、EWY；510300 用 ASHR、FXI、EWY、QQQ。
+    //  - 韩国 8:00 开盘，北京时间 9:00 的 KOSPI 涨跌再加进来，开盘方向从约 72% 提到约 80%。
+    //  - A股自己前几天的涨跌、恒指、A50 期指、溢价都没有帮助；盘中（开盘到收盘）这一段怎么都猜不准，所以全天的准确率明显低于开盘。
+    const ND_CFG = {
+      "510300": { name: "510300 沪深300", syms: ["ASHR.AM", "FXI.AM", "EWY.AM", "QQQ.OQ"],
+        B: ["ASHR.AM:gap", "ASHR.AM:oc", "FXI.AM:oc", "EWY.AM:oc", "QQQ.OQ:oc"] },
+      "513310": { name: "513310 中韩半导体", syms: ["SOXX.OQ", "EWY.AM"],
+        B: ["SOXX.OQ:gap", "SOXX.OQ:oc", "EWY.AM:gap", "EWY.AM:oc"] },
+      "513100": { name: "513100 纳指", korea: false, syms: ["QQQ.OQ"],
+        B: ["QQQ.OQ:gap", "QQQ.OQ:oc"] },
+      "513500": { name: "513500 标普500", korea: false, syms: ["SPY.AM"],
+        B: ["SPY.AM:gap", "SPY.AM:oc"] },
+      "513050": { name: "513050 中概互联", korea: false, syms: ["KWEB.AM"],
+        B: ["KWEB.AM:gap", "KWEB.AM:oc"] },
+    };
+    const ND_SYM_NAME = { "ASHR.AM": "ASHR", "FXI.AM": "FXI", "EWY.AM": "EWY", "QQQ.OQ": "QQQ", "SOXX.OQ": "SOXX", "SPY.AM": "SPY", "KWEB.AM": "KWEB" };
+    const ND_WIN = 250; // 拟合用最近 250 个交易日
+    const ND_TEST = 250; // 逐日检验最近 250 个交易日
+    const ND_STAGE_RANK = { A: 0, B: 1, C: 2 };
+    const ndCtx = { daily: {}, us: {}, kospi: null, kospiAt: "", usLive: {}, kLive: null, histAt: 0, histKey: "", liveAt: 0, loading: false, runs: {}, rows: {}, err: "" };
+
+    function ndDayMinus(d, n) {
+      const x = new Date(d + "T00:00:00Z");
+      x.setUTCDate(x.getUTCDate() - n);
+      return x.toISOString().slice(0, 10);
+    }
+    function ndDate(s) { return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)); }
+    /** rows 按 date 升序，返回最后一个 date ≤ d 的下标，没有返回 -1 */
+    function ndLastIdx(rows, d) {
+      let lo = 0;
+      let hi = rows.length - 1;
+      let ans = -1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (rows[mid].date <= d) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+      }
+      return ans;
+    }
+    /** A股交易日 T（前一交易日 P）：美股在 P 收盘后、T 开盘前那段的跳空和日内（对数收益）。
+        美东日期 d 的收盘在北京时间 d+1 凌晨，所以 P ≤ d ≤ T-1 的美股交易日都算；中间有好几个美股交易日（A股长假）时，前面那些并进跳空。 */
+    function ndUsFeat(us, P, T) {
+      const e = ndLastIdx(us, ndDayMinus(T, 1));
+      const b = ndLastIdx(us, ndDayMinus(P, 1));
+      if (e < 0 || b < 0) return null;
+      if (e === b) return { gap: 0, oc: 0, has: 0, d: null, live: false };
+      const r = us[e];
+      let gap = Math.log(r.open / us[e - 1].close);
+      if (e - 1 > b) gap += Math.log(us[e - 1].close / us[b].close);
+      return { gap, oc: Math.log(r.close / r.open), has: 1, d: r.date, live: !!r.live };
+    }
+    /** T 日北京时间 9:00（首尔 10:00）KOSPI 相对前一个韩国交易日收盘；韩国休市返回 null */
+    function ndKFeat(T) {
+      const k = ndCtx.kospi;
+      if (!k || !k.length) return null;
+      const i = ndLastIdx(k, T);
+      if (i < 1 || k[i].date !== T || !(k[i].h1 > 0) || !(k[i - 1].c > 0)) return null;
+      return Math.log(k[i].h1 / k[i - 1].c);
+    }
+
+    /** 已收盘的交易日：目标 gap = ln(开盘/昨收)，cc = ln(收盘/昨收)，特征都是当时开盘前就知道的 */
+    function ndBuildRows(code, now) {
+      const cfg = ND_CFG[code];
+      const daily = ndCtx.daily[code] || [];
+      const today = ymd(now);
+      const closedToday = isWeekdayOf(now) && hmOf(now) >= "15:05";
+      const rows = [];
+      for (let i = 1; i < daily.length; i++) {
+        const k = daily[i];
+        if (k.date > today || (k.date === today && !closedToday)) continue;
+        if (!(k.prev_close > 0)) continue;
+        const P = daily[i - 1].date;
+        const T = k.date;
+        const f = {};
+        for (const sym of cfg.syms) {
+          const u = ndUsFeat(ndCtx.us[sym] || [], P, T);
+          f[sym + ":gap"] = u ? u.gap : null;
+          f[sym + ":oc"] = u ? u.oc : null;
+        }
+        f.K = ndKFeat(T);
+        rows.push({ T, P, close: k.close, gap: Math.log(k.open / k.prev_close), cc: Math.log(k.close / k.prev_close), f });
+      }
+      return rows;
+    }
+
+    /** vol[t]：只用 t 之前的全天涨跌算的指数加权波动（半衰期 10 天）；多出的最后一个是“现在” */
+    function ndVol(rows) {
+      const lam = Math.pow(0.5, 1 / 10);
+      const m = Math.min(20, rows.length);
+      let s = 0;
+      for (let i = 0; i < m; i++) s += rows[i].cc * rows[i].cc;
+      s = m ? s / m : 1e-4;
+      const v = [];
+      for (const r of rows) {
+        v.push(Math.sqrt(s));
+        s = lam * s + (1 - lam) * r.cc * r.cc;
+      }
+      v.push(Math.sqrt(s));
+      return v;
+    }
+
+    function ndSolve(A, b) {
+      const n = b.length;
+      const M = A.map((r, i) => [...r, b[i]]);
+      for (let c = 0; c < n; c++) {
+        let p = c;
+        for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+        [M[c], M[p]] = [M[p], M[c]];
+        const d = M[c][c] || 1e-12;
+        for (let r = 0; r < n; r++) {
+          if (r === c) continue;
+          const f = M[r][c] / d;
+          if (f) for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j];
+        }
+      }
+      return M.map((r, i) => r[n] / (r[i] || 1e-12));
+    }
+
+    /** 线性回归（特征标准化后加一点点岭，避免几个美股指标高度相关时系数乱跳） */
+    function ndFit(X, y) {
+      const n = y.length;
+      const k = X.length ? X[0].length : 0;
+      const my = y.reduce((a, b) => a + b, 0) / n;
+      if (!k) return { my, mx: [], sd: [], b: [] };
+      const mx = Array(k).fill(0);
+      const sd = Array(k).fill(0);
+      for (const x of X) for (let j = 0; j < k; j++) mx[j] += x[j] / n;
+      for (const x of X) for (let j = 0; j < k; j++) sd[j] += ((x[j] - mx[j]) ** 2) / n;
+      for (let j = 0; j < k; j++) sd[j] = Math.sqrt(sd[j]) + 1e-9;
+      const A = Array.from({ length: k }, () => Array(k).fill(0));
+      const rhs = Array(k).fill(0);
+      for (let i = 0; i < n; i++) {
+        const z = X[i].map((v, j) => (v - mx[j]) / sd[j]);
+        const yc = y[i] - my;
+        for (let a = 0; a < k; a++) {
+          rhs[a] += (z[a] * yc) / n;
+          for (let c = 0; c < k; c++) A[a][c] += (z[a] * z[c]) / n;
+        }
+      }
+      for (let a = 0; a < k; a++) A[a][a] += 1e-3 * n;
+      return { my, mx, sd, b: ndSolve(A, rhs) };
+    }
+    function ndPredict(m, x) {
+      let p = m.my;
+      for (let j = 0; j < m.b.length; j++) p += (m.b[j] * (x[j] - m.mx[j])) / m.sd[j];
+      return p;
+    }
+    function ndQ(arr, p) {
+      const s = arr.slice().sort((a, b) => a - b);
+      return s[Math.max(0, Math.min(s.length - 1, Math.floor(p * (s.length - 1))))];
+    }
+
+    /** 概率收缩系数：用之前的检验记录，选让 Brier 分数最小的 k（概率 = 50% + k × (原始概率 − 50%)）。
+        开盘的概率本来就准（k≈1）；全天的原始概率偏自信，收缩后 513310 / 510300 的 Brier 都下降，
+        510300 只看美股时 k 会接近 0，也就是说这时全天方向其实判断不了 */
+    function ndShrink(test) {
+      const rec = test.filter((r) => r.act !== 0);
+      if (rec.length < 60) return 1;
+      let best = 1;
+      let bestB = Infinity;
+      for (let i = 0; i <= 10; i++) {
+        const k = i / 10;
+        let b = 0;
+        for (const r of rec) b += (0.5 + k * (r.pRaw - 0.5) - (r.act > 0 ? 1 : 0)) ** 2;
+        if (b < bestB - 1e-12) { bestB = b; best = k; }
+      }
+      return best;
+    }
+
+    function ndStats(test) {
+      let k = 0;
+      let n = 0;
+      let kc = 0;
+      let nc = 0;
+      let cov = 0;
+      for (const r of test) {
+        if (r.act !== 0 && r.pUp !== 0.5) {
+          n += 1;
+          const ok = (r.pUp > 0.5) === (r.act > 0);
+          if (ok) k += 1;
+          if (Math.abs(r.pUp - 0.5) >= 0.15) { nc += 1; if (ok) kc += 1; }
+        }
+        if (r.act >= r.lo && r.act <= r.hi) cov += 1;
+      }
+      return { n, hit: n ? k / n : null, nc, hitC: nc ? kc / nc : null, cov: test.length ? cov / test.length : null, days: test.length };
+    }
+
+    /** 逐日检验 + 当前模型。区间 = 预估 + 最近波动 × 过去 250 天样本外误差（÷当时波动）的分位；
+        分位按最近有没有落在区间里自动调整（漏了就放宽），长期下来 80% 区间大约覆盖 80%。 */
+    function ndRun(rows, vol, feats, target) {
+      const n = rows.length;
+      const X = rows.map((r) => {
+        const x = feats.map((f) => r.f[f]);
+        return x.every((v) => v != null && Number.isFinite(v)) ? x : null;
+      });
+      const zs = [];
+      const test = [];
+      const alpha = 0.2;
+      const gamma = 0.01;
+      let aT = alpha;
+      for (let t = Math.max(80, n - ND_TEST - 120); t < n; t++) {
+        if (!X[t]) continue;
+        const tr = [];
+        for (let i = Math.max(0, t - ND_WIN); i < t; i++) if (X[i]) tr.push(i);
+        if (tr.length < 80) continue;
+        const m = ndFit(tr.map((i) => X[i]), tr.map((i) => rows[i][target]));
+        const p = ndPredict(m, X[t]);
+        const act = rows[t][target];
+        if (t >= n - ND_TEST && zs.length >= 60) {
+          const z = zs.slice(-250);
+          const lo = p + vol[t] * ndQ(z, aT / 2);
+          const hi = p + vol[t] * ndQ(z, 1 - aT / 2);
+          const pRaw = z.filter((v) => p + vol[t] * v > 0).length / z.length;
+          const kS = ndShrink(test); // 只用这一天之前的检验记录
+          // 显示用中位数（和“概率是否过半”方向一致）
+          test.push({ T: rows[t].T, p: p + vol[t] * ndQ(z, 0.5), lo, hi, pRaw, pUp: 0.5 + kS * (pRaw - 0.5), act });
+          aT = Math.min(0.6, Math.max(0.02, aT + gamma * (alpha - (act < lo || act > hi ? 1 : 0))));
+        }
+        zs.push((act - p) / vol[t]);
+      }
+      const tr = [];
+      for (let i = Math.max(0, n - ND_WIN); i < n; i++) if (X[i]) tr.push(i);
+      const model = tr.length >= 80 ? ndFit(tr.map((i) => X[i]), tr.map((i) => rows[i][target])) : null;
+      return { feats, test, model, z: zs.slice(-250), aT, k: ndShrink(test), stats: ndStats(test) };
+    }
+
+    function ndForecast(run, x, volNow) {
+      if (!run || !run.model || run.z.length < 60 || !x || x.some((v) => v == null || !Number.isFinite(v))) return null;
+      const p = ndPredict(run.model, x);
+      const z = run.z;
+      const pRaw = z.filter((v) => p + volNow * v > 0).length / z.length;
+      return {
+        p: p + volNow * ndQ(z, 0.5),
+        lo: p + volNow * ndQ(z, run.aT / 2),
+        hi: p + volNow * ndQ(z, 1 - run.aT / 2),
+        pUp: 0.5 + run.k * (pRaw - 0.5),
+      };
+    }
+
+    /** 拉历史：预估用到的 ETF 日K、美股日K（腾讯）、KOSPI 快照（本机服务从雅虎拉的） */
+    async function ndFetchHistory() {
+      const codes = Object.keys(ND_CFG);
+      const syms = [...new Set(Object.values(ND_CFG).flatMap((c) => c.syms))];
+      const [daily, us] = await Promise.all([
+        Promise.all(codes.map((c) => fetchDailyKlines(c, 640).catch(() => []))),
+        Promise.all(syms.map((s) => usDailyRows(s).catch(() => []))),
+      ]);
+      codes.forEach((c, i) => { if (daily[i].length > 200) ndCtx.daily[c] = daily[i]; });
+      syms.forEach((s, i) => { if (us[i].length > 200) ndCtx.us[s] = us[i]; });
+      ndCtx.src = {
+        a: [...new Set(daily.map((x) => x.src).filter(Boolean))].join("、"),
+        us: [...new Set(us.map((x) => x.src).filter(Boolean))].join("、"),
+      };
+      try {
+        const res = await fetch("etf_nextday_data.json?t=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const j = await res.json();
+          const k = (j.kospi || []).map((x) => ({ date: x.d, o: Number(x.o), c: Number(x.c), h1: x.h1 == null ? null : Number(x.h1) }));
+          if (k.length > 200) { ndCtx.kospi = k; ndCtx.kospiAt = j.updated_at || ""; }
+        }
+      } catch (_) { /* 没有快照就只用美股 */ }
+    }
+
+    /** 实时：美股（腾讯，北京时间 22:30～5:00 交易，冬令时）、KOSPI（东财，北京时间 8:00～14:30 交易） */
+    async function ndFetchLive() {
+      const syms = [...new Set(Object.values(ND_CFG).flatMap((c) => c.syms))];
+      const codes = syms.map((s) => "us" + s.split(".")[0]);
+      try {
+        await fetchTencentScript(codes);
+        syms.forEach((s, i) => {
+          const raw = window["v_" + codes[i]];
+          if (typeof raw !== "string") return;
+          const p = raw.split("~");
+          const t = String(p[30] || "").replace(/\//g, "-");
+          const date = t.slice(0, 10);
+          const hm = t.slice(11, 16);
+          const open = Number(p[5]);
+          const price = Number(p[3]);
+          // 美东时间；盘前（9:30 前）的报价不算，开盘价还不是当天的
+          if (/^\d{4}-\d{2}-\d{2}$/.test(date) && hm >= "09:30" && open > 0 && price > 0) {
+            ndCtx.usLive[s] = { date, hm, open, close: price, final: hm >= "16:00" };
+          }
+          try { delete window["v_" + codes[i]]; } catch (_) { window["v_" + codes[i]] = undefined; }
+        });
+      } catch (_) { /* 用日K里最后一个交易日 */ }
+      try {
+        const d = await fetchEastmoneyJsonp("https://push2.eastmoney.com/api/qt/stock/get?secid=100.KS11&fields=f43,f46,f60,f86&fltt=2&invt=2");
+        const q = d && d.data;
+        if (q && Number(q.f43) > 0 && Number(q.f60) > 0 && q.f86) {
+          const t = new Date(Number(q.f86) * 1000);
+          ndCtx.kLive = { date: ymd(t), hm: hmOf(t), price: Number(q.f43), prev: Number(q.f60) };
+        }
+      } catch (_) { /* 拿不到就不做韩国修正 */ }
+      ndCtx.liveAt = Date.now();
+    }
+
+    /** 历史日K + 美股实时（还在交易或刚收盘的那个交易日） */
+    function ndUsMerged(sym) {
+      const hist = (ndCtx.us[sym] || []).slice();
+      const L = ndCtx.usLive[sym];
+      if (L) {
+        const i = hist.length - 1;
+        const row = { date: L.date, open: L.open, close: L.close, live: !L.final };
+        if (i >= 0 && hist[i].date === L.date) hist[i] = row;
+        else if (i < 0 || hist[i].date < L.date) hist.push(row);
+      }
+      return hist;
+    }
+
+    function ndTargetDay(now) {
+      const today = ymd(now);
+      const hm = hmOf(now);
+      if (wkIsTradingDay(now) && hm < "15:00") return { T: today, inSession: hm >= "09:30" };
+      return { T: ymd(nextTradingDay(now)), inSession: false };
+    }
+
+    /** 目标日开盘前能拿到的特征，以及用到了哪个阶段 */
+    function ndTargetInputs(code, T, now, allowLiveK) {
+      const cfg = ND_CFG[code];
+      const P = prevTradingDay(ndDate(T));
+      const f = {};
+      const used = [];
+      let hasUS = false;
+      let live = false;
+      for (const sym of cfg.syms) {
+        const u = ndUsFeat(ndUsMerged(sym), P, T);
+        f[sym + ":gap"] = u ? u.gap : null;
+        f[sym + ":oc"] = u ? u.oc : null;
+        if (u && u.has) {
+          hasUS = true;
+          live = live || u.live;
+          used.push({ sym, gap: u.gap, oc: u.oc, d: u.d });
+        }
+      }
+      let K = null;
+      let kLive = false;
+      if (cfg.korea !== false) {
+        K = ndKFeat(T);
+        const kl = ndCtx.kLive;
+        if (allowLiveK && kl && kl.date === T && kl.hm >= "08:00") {
+          K = Math.log(kl.price / kl.prev);
+          kLive = true;
+        }
+      }
+      f.K = K;
+      const stage = K != null ? "C" : hasUS ? "B" : "A";
+      return { P, f, stage, used, live, kLive, K };
+    }
+
+    function ndComputeRuns() {
+      const now = new Date();
+      for (const code of Object.keys(ND_CFG)) {
+        if (!ndCtx.daily[code]) continue;
+        const rows = ndBuildRows(code, now);
+        if (rows.length < 260) continue;
+        const vol = ndVol(rows);
+        const cfg = ND_CFG[code];
+        const st = { A: [], B: cfg.B };
+        if (cfg.korea !== false) st.C = [...cfg.B, "K"];
+        const runs = { vol };
+        for (const s of Object.keys(st)) runs[s] = { gap: ndRun(rows, vol, st[s], "gap"), cc: ndRun(rows, vol, st[s], "cc") };
+        ndCtx.runs[code] = runs;
+        ndCtx.rows[code] = rows;
+      }
+    }
+
+    /** 当前目标日的预估；盘中显示今天开盘前（本页面记下的）那次预估 */
+    function ndCurrent(code, now) {
+      const runs = ndCtx.runs[code];
+      if (!runs) return null;
+      const tg = ndTargetDay(now);
+      const key = `nd_fc_${code}_${tg.T}`;
+      const inp = ndTargetInputs(code, tg.T, now, !tg.inSession);
+      const vNow = runs.vol[runs.vol.length - 1];
+      const make = (stage) => {
+        if (!runs[stage]) return null;
+        const feats = runs[stage].gap.feats;
+        const x = feats.map((fn) => inp.f[fn]);
+        const gap = ndForecast(runs[stage].gap, x, vNow);
+        const cc = ndForecast(runs[stage].cc, x, vNow);
+        return gap && cc ? { stage, gap, cc } : null;
+      };
+      let fc = make(inp.stage) || (inp.stage === "C" ? make("B") : null) || make("A");
+      if (!fc) return null;
+      fc = { ...fc, T: tg.T, P: inp.P, inSession: tg.inSession, used: inp.used, live: inp.live, kLive: inp.kLive, K: inp.K, at: hmOf(now) };
+      let old = null;
+      try { old = JSON.parse(lsGet(key) || "null"); } catch (_) { old = null; }
+      if (!tg.inSession) {
+        // 开盘前记下来：盘中再打开页面时，还能看到开盘前最后一次（信息最多的）预估
+        if (!old || !(old.stage in ND_STAGE_RANK) || ND_STAGE_RANK[fc.stage] >= ND_STAGE_RANK[old.stage]) {
+          lsSet(key, JSON.stringify({ stage: fc.stage, gap: fc.gap, cc: fc.cc, at: fc.at, live: fc.live, kLive: fc.kLive, K: fc.K, used: fc.used }));
+        }
+      } else if (old && old.gap && old.cc && ND_STAGE_RANK[old.stage] >= ND_STAGE_RANK[fc.stage]) {
+        fc = { ...fc, ...old, saved: true };
+      }
+      return fc;
+    }
+
+    function ndPctTxt(v) { return fmtPct((Math.exp(v) - 1) * 100); }
+    function ndProbTxt(pUp, upWord, downWord) {
+      if (Math.abs(pUp - 0.5) < 0.03) return "方向判断不了（涨跌概率接近一半）";
+      return pUp >= 0.5 ? `${upWord}概率 ${Math.round(pUp * 100)}%` : `${downWord}概率 ${Math.round((1 - pUp) * 100)}%`;
+    }
+    function ndAccTxt(s) {
+      if (!s || s.hit == null) return "—";
+      return `${Math.round(s.hit * 100)}%` + (s.hitC != null && s.nc >= 20 ? `（有把握时 ${Math.round(s.hitC * 100)}%）` : "");
+    }
+
+    function renderNextDay() {
+      const grid = document.getElementById("nd-grid");
+      const trackEl = document.getElementById("nd-track");
+      const trackUsEl = document.getElementById("nd-track-us");
+      const noteEl = document.getElementById("nd-note");
+      if (!grid || !trackEl || !trackUsEl || !noteEl) return;
+      const now = new Date();
+      const wd = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const cards = [];
+      for (const code of Object.keys(ND_CFG)) {
+        const cfg = ND_CFG[code];
+        const runs = ndCtx.runs[code];
+        if (!runs) {
+          cards.push(`<div class="nd-card"><div class="nd-head"><b>${cfg.name}</b></div><div class="muted">${ndCtx.loading ? "正在计算…" : "日K或美股数据暂时拉不到，稍后自动重试。"}</div></div>`);
+          continue;
+        }
+        const fc = ndCurrent(code, now);
+        if (!fc) {
+          cards.push(`<div class="nd-card"><div class="nd-head"><b>${cfg.name}</b></div><div class="muted">数据不够，算不了。</div></div>`);
+          continue;
+        }
+        const q = quoteStocks[code] || {};
+        const rows = ndCtx.rows[code] || [];
+        const lastRow = rows[rows.length - 1];
+        const base = fc.inSession || fc.T === ymd(now) ? Number(q.prev_close) || (lastRow && lastRow.close) : (lastRow && lastRow.T === fc.P ? lastRow.close : Number(q.price));
+        const px = (v) => (base > 0 ? (base * Math.exp(v)).toFixed(3) : "—");
+        const stageCls = fc.stage === "C" ? "s-c" : fc.stage === "B" ? "s-b" : "";
+        let stageTxt;
+        if (fc.inSession) {
+          const src = fc.stage === "C" ? "美股收盘 + 韩国开盘后的 KOSPI" : fc.stage === "B" ? "美股收盘" : "最近的平均和波动";
+          stageTxt = `今天开盘前的预估（${fc.saved ? `${fc.at} 记下的` : "按开盘前就有的数据补算"}）· 依据${src}`;
+        } else if (fc.stage === "C") stageTxt = fc.kLive ? "韩国已开盘 · 加上了 KOSPI 实时涨跌" : "加上了韩国开盘后的 KOSPI";
+        else if (fc.stage === "B") stageTxt = fc.live ? "美股盘中 · 按现在的价格算，收盘前会变" : (cfg.korea === false ? "美股已收盘" : "美股已收盘 · 韩国 8:00 开盘后会再修正");
+        else stageTxt = "美股还没开盘 · 现在只能按最近的平均和波动";
+        const td = ndDate(fc.T);
+        const head = `<div class="nd-head"><b>${cfg.name} · ${fc.T.slice(5)} ${wd[td.getDay()]}${fc.T === ymd(now) ? "（今天）" : ""}</b><span class="nd-stage ${stageCls}">${stageTxt}</span></div>`;
+        const g = fc.gap;
+        const c = fc.cc;
+        const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+        const rowsHtml =
+          `<div class="nd-row"><span class="k">开盘</span><span class="nd-big ${cls(g.p)}">${ndPctTxt(g.p)}</span> ` +
+          `<span class="muted">80% 区间 ${ndPctTxt(g.lo)}～${ndPctTxt(g.hi)} · ${ndProbTxt(g.pUp, "高开", "低开")}</span>` +
+          `<div class="muted">按昨收 ${base > 0 ? base.toFixed(3) : "—"} 算：开盘约 ${px(g.p)}（${px(g.lo)}～${px(g.hi)}）</div></div>` +
+          `<div class="nd-row"><span class="k">全天</span><span class="nd-big ${cls(c.p)}">${ndPctTxt(c.p)}</span> ` +
+          `<span class="muted">80% 区间 ${ndPctTxt(c.lo)}～${ndPctTxt(c.hi)} · ${ndProbTxt(c.pUp, "收涨", "收跌")}</span>` +
+          `<div class="muted">收盘约 ${px(c.p)}（${px(c.lo)}～${px(c.hi)}）</div></div>`;
+        let actual = "";
+        if (fc.inSession && q.open != null && Number(q.prev_close) > 0) {
+          const og = Math.log(Number(q.open) / Number(q.prev_close));
+          const nowc = Math.log(Number(q.price) / Number(q.prev_close));
+          const hitG = og !== 0 ? ((g.pUp > 0.5) === (og > 0) ? "猜对" : "猜错") : "平开";
+          actual = `<div class="nd-row"><span class="k">实际</span>开盘 <b class="${cls(og)}">${ndPctTxt(og)}</b>（方向${hitG}），现在 <b class="${cls(nowc)}">${ndPctTxt(nowc)}</b></div>`;
+        }
+        const used = (fc.used || []).map((u) => `${ND_SYM_NAME[u.sym]} 跳空 ${ndPctTxt(u.gap)}、日内 ${ndPctTxt(u.oc)}`).join("；");
+        const usDay = (fc.used || [])[0] ? (fc.used[0].d || "").slice(5) : "";
+        let basis = fc.stage === "A" ? "依据：还没有 A股收盘后的新消息。" : `依据：美股${usDay ? ` ${usDay}（美东）` : ""}${fc.live ? "盘中" : ""} ${used}`;
+        if (fc.stage === "C") basis += `；KOSPI ${fc.kLive ? (fc.saved || fc.inSession ? fc.at : "现在") : "9:00"} ${ndPctTxt(fc.K)}`;
+        const sg = runs[fc.stage].gap.stats;
+        const sc = runs[fc.stage].cc.stats;
+        const acc = `准确率（过去 ${sg.days} 个交易日，按这个时点能拿到的数据逐日估）：开盘方向 ${ndAccTxt(sg)}，全天方向 ${ndAccTxt(sc)}；80% 区间实际覆盖 ${sg.cov != null ? Math.round(sg.cov * 100) : "—"}% / ${sc.cov != null ? Math.round(sc.cov * 100) : "—"}%。`;
+        cards.push(`<div class="nd-card">${head}${rowsHtml}${actual}<div class="nd-acc">${basis}</div><div class="nd-acc">${acc}</div></div>`);
+      }
+      grid.innerHTML = cards.join("");
+
+      // 预估 vs 实际：每天用开盘前能拿到的最多信息（有韩国数据用韩国那一档）
+      const pick = (code) => {
+        const runs = ndCtx.runs[code];
+        if (!runs) return new Map();
+        const m = new Map();
+        for (const s of ["B", "C"]) {
+          if (!runs[s]) continue;
+          const gt = runs[s].gap.test;
+          const ct = new Map(runs[s].cc.test.map((r) => [r.T, r]));
+          for (const r of gt) if (ct.has(r.T)) m.set(r.T, { s, g: r, c: ct.get(r.T) });
+        }
+        return m;
+      };
+      const kmap = (code) => {
+        const m = new Map();
+        for (const k of ndCtx.daily[code] || []) m.set(k.date, k);
+        return m;
+      };
+      const pxTxt = (v) => (Number.isFinite(v) && v > 0 ? v.toFixed(3) : "");
+      const cell = (x, key, k) => {
+        if (!x) return "—";
+        const r = x[key];
+        const ok = r.act === 0 || r.pUp === 0.5 ? "" : (r.pUp > 0.5) === (r.act > 0) ? '<span class="ok">对</span>' : '<span class="bad">错</span>';
+        const prev = k && k.prev_close > 0 ? k.prev_close : 0;
+        const estPx = prev > 0 ? pxTxt(prev * Math.exp(r.p)) : "";
+        const actRaw = k ? (key === "g" ? k.open : k.close) : (prev > 0 ? prev * Math.exp(r.act) : NaN);
+        const actPx = pxTxt(actRaw);
+        const est = `估 <span class="${r.p > 0 ? "up" : "down"}">${ndPctTxt(r.p)}</span>${estPx ? ` <span class="px">${estPx}</span>` : ""}`;
+        const act = `实 <span class="${r.act > 0 ? "up" : r.act < 0 ? "down" : ""}">${ndPctTxt(r.act)}</span>${actPx ? ` <span class="px">${actPx}</span>` : ""} ${ok}`;
+        return `${est}<br>${act}`;
+      };
+      const fillTrack = (el, codes) => {
+        const maps = codes.map((code) => pick(code));
+        const kmaps = codes.map((code) => kmap(code));
+        const allDates = [...new Set(maps.flatMap((m) => [...m.keys()]))].sort();
+        const latest = allDates[allDates.length - 1] || "";
+        const cutoff = latest ? ndDayMinus(latest, 14) : ""; // 含最新一天，往前 15 个自然日
+        const dates = allDates.filter((d) => d >= cutoff).reverse();
+        el.innerHTML = dates.length
+          ? "<tr><th>日期</th>" + codes.map((code) => `<th>${code} 开盘</th><th>${code} 全天</th>`).join("") + "</tr>" +
+            dates.map((d) => `<tr><td class="nowrap">${d.slice(5)}</td>` + codes.map((code, i) => `<td class="nowrap">${cell(maps[i].get(d), "g", kmaps[i].get(d))}</td><td class="nowrap">${cell(maps[i].get(d), "c", kmaps[i].get(d))}</td>`).join("") + "</tr>").join("")
+          : "";
+      };
+      fillTrack(trackEl, ["510300", "513310"]);
+      fillTrack(trackUsEl, ["513100", "513500", "513050"]);
+      const kAt = ndCtx.kospiAt ? `KOSPI 历史快照更新于 ${ndCtx.kospiAt}` : "KOSPI 历史快照缺失（需要本机服务生成 etf_nextday_data.json），8:00 后的韩国修正暂时用不了";
+      noteEl.textContent =
+        "“对/错”看的是方向（按概率是否过半）。估价按当天昨收换成价格：开盘对实际开盘价，全天对实际收盘价。区间是 80% 区间：预估 + 最近波动 × 过去 250 天逐日检验误差的分位，最近漏得多就自动放宽。" +
+        "概率按以前的检验记录校准过：全天的原始概率偏自信，会往 50% 收一收（某个时点如果全天方向一直猜不准，概率就收到 50%，显示“判断不了”）。" +
+        "开盘方向比较准，全天方向准确率明显低：开盘以后到收盘这一段，试过的所有方法都和抛硬币差不多。" +
+        `数据：A股日K ${(ndCtx.src && ndCtx.src.a) || "—"}，美股日K ${(ndCtx.src && ndCtx.src.us) || "—"}，美股实时 腾讯，KOSPI 实时 东方财富，${kAt}。历史统计不保证以后一样，不构成投资建议。`;
+    }
+
+    async function refreshNextDay(force) {
+      if (ndCtx.loading) return;
+      const now = new Date();
+      const key = ymd(now) + (hmOf(now) >= "15:05" ? "pm" : "am");
+      const needHist = force || !ndCtx.histAt || ndCtx.histKey !== key || Date.now() - ndCtx.histAt > 3 * 3600 * 1000;
+      const needLive = needHist || Date.now() - ndCtx.liveAt > 60000;
+      if (!needHist && !needLive) { renderNextDay(); return; }
+      ndCtx.loading = true;
+      try {
+        if (needHist) {
+          await ndFetchHistory();
+          const codes = Object.keys(ND_CFG);
+          const syms = [...new Set(Object.values(ND_CFG).flatMap((c) => c.syms))];
+          const ok = codes.every((c) => ndCtx.daily[c]) && syms.every((s) => ndCtx.us[s]);
+          // 拉失败的 2 分钟后再试，成功的 3 小时内不重拉
+          ndCtx.histAt = ok ? Date.now() : Date.now() - 3 * 3600 * 1000 + 120000;
+          ndCtx.histKey = key;
+        }
+        if (needLive) await ndFetchLive();
+        if (needHist) ndComputeRuns();
+      } catch (_) { /* 下次再试 */ }
+      finally {
+        ndCtx.loading = false;
+        renderNextDay();
+      }
+    }
+
     // ===== 未来一周 · 计划与每日复盘（不预测涨跌方向） =====
     // 一次性事件：只放已公布、有来源的；以后的要手动补充
     const WK_EVENTS = {
@@ -2062,8 +2781,34 @@
       lpr: "历史上 LPR 报价日：510300 在 28 次里只有 11% 超出正常范围（平常 23%），反而比平常稳，次数少，仅供参考。",
       korea: "历史上出口数据日：513310 在 119 次里有 22% 超出正常范围，和平常一样。",
     };
-    // A股休市日（周末以外）；以后的节假日需要补充
-    const CN_HOLIDAYS = new Set(["2027-01-01"]);
+    // A股休市日（周末以外），按国办发明电〔2026〕10号《关于2027年部分节假日安排的通知》；调休上班的周末交易所也不开市
+    const CN_HOLIDAYS = new Set([
+      "2027-01-01",
+      "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11", "2027-02-12",
+      "2027-04-05",
+      "2027-05-03", "2027-05-04", "2027-05-05",
+      "2027-06-09",
+      "2027-09-15",
+      "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
+    ]);
+    /** d 之前最近的一个 A股交易日（不含 d 当天） */
+    function prevTradingDay(d) {
+      let x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      for (let i = 0; i < 20; i++) {
+        x.setDate(x.getDate() - 1);
+        if (wkIsTradingDay(x)) return ymd(x);
+      }
+      return "";
+    }
+    /** d 之后最近的一个 A股交易日（不含 d 当天） */
+    function nextTradingDay(d) {
+      let x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      for (let i = 0; i < 20; i++) {
+        x.setDate(x.getDate() + 1);
+        if (wkIsTradingDay(x)) return x;
+      }
+      return x;
+    }
     const WK_CODES = ["510300", "513310"];
     const wkCtx = { data: {}, at: 0, loading: false, src: {} };
 
@@ -2117,30 +2862,13 @@
     /** 日K：先东财，拉不到用腾讯（script 方式，不受跨域限制）。统一成 chg / amp 为百分比 */
     async function wkFetchDaily(code) {
       let k = [];
-      try { k = await fetchEmDailyKlines(code, 200); } catch (_) { k = []; }
-      if (k.length >= 80) {
-        wkCtx.src[code] = "东方财富";
-        return k.map((x) => ({ date: x.date, open: x.open, close: x.close, high: x.high, low: x.low, chg: x.change_pct, amp: x.amplitude }));
-      }
-      const key = "wk_" + code;
-      await new Promise((resolve) => {
-        const s = document.createElement("script");
-        const timer = setTimeout(() => { s.remove(); resolve(); }, 12000);
-        s.onload = () => { clearTimeout(timer); s.remove(); resolve(); };
-        s.onerror = () => { clearTimeout(timer); s.remove(); resolve(); };
-        s.src = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?_var=${key}&param=${qqSymbol(code)},day,,,200,qfq&r=${Date.now()}`;
-        document.head.appendChild(s);
+      try { k = await fetchDailyKlines(code, 200); } catch (_) { k = []; }
+      if (k.length) wkCtx.src[code] = k.src || "腾讯";
+      // 涨跌和振幅用不四舍五入的值（复盘表要和行情软件的 3 位小数价格对得上）
+      return k.map((x) => {
+        const prev = x.prev_close > 0 ? x.prev_close : x.close / (1 + x.change_pct / 100);
+        return { date: x.date, open: x.open, close: x.close, high: x.high, low: x.low, chg: (x.close / prev - 1) * 100, amp: ((x.high - x.low) / prev) * 100 };
       });
-      const d = window[key]?.data?.[qqSymbol(code)];
-      const rows = (d && (d.qfqday || d.day)) || [];
-      const out = [];
-      for (let i = 1; i < rows.length; i++) {
-        const prev = Number(rows[i - 1][2]);
-        const [date, o, c, h, l] = rows[i].map((v, j) => (j === 0 ? v : Number(v)));
-        if (prev > 0) out.push({ date, open: o, close: c, high: h, low: l, chg: (c / prev - 1) * 100, amp: ((h - l) / prev) * 100 });
-      }
-      if (out.length) wkCtx.src[code] = "腾讯";
-      return out;
     }
 
     async function refreshWeek(force) {
@@ -2338,7 +3066,7 @@
       for (const r of rows) {
         const d = String(r.day || "").slice(0, 10);
         if (!d) continue;
-        (g[d] || (g[d] = [])).push({ t: String(r.day).slice(11, 16), o: +r.open, c: +r.close });
+        (g[d] || (g[d] = [])).push({ t: String(r.day).slice(11, 16), o: +r.open, c: +r.close, h: +r.high, l: +r.low });
       }
       return Object.keys(g).sort().map((d) => ({ date: d, bars: g[d] }));
     }
@@ -2451,6 +3179,27 @@
       return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
     }
 
+    /** 区间带：pts = [[横坐标, 下沿, 上沿], ...]，画成一个多边形 */
+    function idBandSeries(name, pts, fill, z) {
+      return {
+        name,
+        type: "custom",
+        data: pts,
+        encode: { x: 0, y: [1, 2] },
+        itemStyle: { color: fill },
+        tooltip: { show: false },
+        silent: true,
+        clip: true,
+        z,
+        renderItem(params, api) {
+          if (params.dataIndex !== 0 || pts.length < 2) return null;
+          const top = pts.map((p) => api.coord([p[0], p[2]]));
+          const bot = pts.map((p) => api.coord([p[0], p[1]])).reverse();
+          return { type: "polygon", shape: { points: top.concat(bot) }, style: { fill }, silent: true };
+        },
+      };
+    }
+
     function idOptionToday(st, path, forecast) {
       const TODAY = "#b42318";
       const LIVE = "#e07a1f";
@@ -2468,14 +3217,15 @@
       const p10 = [0, ...st.seg.map((s) => s.p10)];
       const p90 = [0, ...st.seg.map((s) => s.p90)];
       const p50 = [0, ...st.seg.map((s) => s.p50)];
-      const band = p90.map((u, i) => u - p10[i]);
       const todayPts = path && path.pts.length > 1 ? path.pts.map((p) => [p.min, p.v]) : [];
       const last = todayPts.length ? path.pts[path.pts.length - 1] : null;
       const live = path && path.live;
       const fcPts = forecast ? forecast.pts : [];
-      const fcX = forecast ? [forecast.min, ...fcPts.map((p) => p.min)] : [];
-      const fcLo = forecast ? [forecast.v, ...fcPts.map((p) => p.lo)] : [];
       const fcMid = forecast ? [[forecast.min, forecast.v], ...fcPts.map((p) => [p.min, p.mid])] : [];
+      // 区间带直接画多边形（上沿 + 倒过来的下沿）。原来用两条折线叠加（stack），在数值型横轴上 ECharts 会把横坐标也叠加，
+      // 结果灰带画到了 0%～+1.4%、预估带跑到了 14:00 以后
+      const bandPts = mins.map((m, i) => [m, p10[i], p90[i]]);
+      const fcBandPts = forecast ? [[forecast.min, forecast.v, forecast.v], ...fcPts.map((p) => [p.min, p.lo, p.hi])] : [];
       return {
         animationDuration: 450,
         color: ["#c4b8a8", "#6f675c", TODAY, LIVE, FC],
@@ -2560,28 +3310,7 @@
           splitLine: { lineStyle: { color: "#eee8df", type: "dashed" } },
         },
         series: [
-          {
-            name: "_bandBase",
-            type: "line",
-            data: mins.map((m, i) => [m, p10[i]]),
-            stack: "band",
-            symbol: "none",
-            lineStyle: { width: 0, opacity: 0 },
-            areaStyle: { opacity: 0 },
-            tooltip: { show: false },
-            silent: true,
-            z: 1,
-          },
-          {
-            name: "历史正常范围",
-            type: "line",
-            data: mins.map((m, i) => [m, band[i]]),
-            stack: "band",
-            symbol: "none",
-            lineStyle: { width: 0, opacity: 0 },
-            areaStyle: { color: "rgba(196, 184, 168, 0.45)", origin: "auto" },
-            z: 2,
-          },
+          idBandSeries("历史正常范围", bandPts, "rgba(196, 184, 168, 0.45)", 1),
           {
             name: "历史中位数",
             type: "line",
@@ -2589,6 +3318,7 @@
             symbol: "none",
             smooth: 0.15,
             lineStyle: { color: "#6f675c", width: 1.6, type: [6, 4] },
+            itemStyle: { color: "#6f675c" },
             z: 5,
           },
           {
@@ -2639,29 +3369,7 @@
               : { show: false },
             z: 12,
           },
-          {
-            name: "_fcBase",
-            type: "line",
-            data: forecast ? fcX.map((m, i) => [m, fcLo[i]]) : [],
-            stack: "fc",
-            symbol: "none",
-            lineStyle: { width: 0, opacity: 0 },
-            areaStyle: { opacity: 0 },
-            tooltip: { show: false },
-            silent: true,
-            z: 3,
-          },
-          {
-            name: "预估区间",
-            type: "line",
-            data: forecast ? [[forecast.min, 0], ...fcPts.map((p) => [p.min, p.hi - p.lo])] : [],
-            stack: "fc",
-            symbol: "none",
-            lineStyle: { width: 0, opacity: 0 },
-            areaStyle: { color: "rgba(47, 111, 222, 0.22)", origin: "auto" },
-            tooltip: { show: false },
-            z: 4,
-          },
+          idBandSeries("预估区间", fcBandPts, "rgba(47, 111, 222, 0.22)", 3),
           {
             name: "预估中位",
             type: "line",
@@ -2795,9 +3503,44 @@
       const m = Math.floor(s.length / 2);
       return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
     }
-    function nxScale(train, recent) {
-      const base = nxMedian(train.flat().map(Math.abs));
-      return base > 0 ? nxMedian(recent.flat().map(Math.abs)) / base : 1;
+    /** 波动缩放的基准：每根30分钟K的最高最低价差（比收盘涨跌更稳的波动估计），先除掉“各个半小时本来就有大有小”的差别。
+        base = 这 60 天的典型水平，rec = 最近 10 天的平均水平 */
+    function nxScaleCtx(trainHL) {
+      const sk = [];
+      for (let i = 0; i < 8; i++) sk.push(Math.max(nxMedian(trainHL.map((r) => r[i])), 1e-5));
+      const lvl = trainHL.map((r) => r.reduce((s, v, i) => s + v / sk[i], 0) / 8);
+      const recent = lvl.slice(-10);
+      return { sk, base: nxMedian(lvl), rec: recent.reduce((a, b) => a + b, 0) / recent.length };
+    }
+    /** 第 k 个半小时的缩放倍数：最近 10 天的水平，再按今天已走完的半小时调整（走完得越多，今天的权重越大）。
+        逐日检验：510300 区间得分从 1.109% 降到 1.078%，513310 从 3.89% 降到 3.69%，覆盖率都更接近 80% */
+    function nxScaleAt(sc, k, todayHL) {
+      let rec = sc.rec;
+      if (k > 0 && todayHL) {
+        let lt = 0;
+        let cnt = 0;
+        for (let i = 0; i < k; i++) if (todayHL[i] != null) { lt += todayHL[i] / sc.sk[i]; cnt += 1; }
+        if (cnt) {
+          lt /= cnt;
+          const w = cnt / (cnt + 2);
+          rec = Math.exp((1 - w) * Math.log(rec) + w * Math.log(Math.max(lt, 1e-6)));
+        }
+      }
+      return sc.base > 0 ? rec / sc.base : 1;
+    }
+    /** 今天已经走完的 30 分钟K 的最高最低价差（按半小时位置放，没有的是 null） */
+    function nxTodayHL(code, now) {
+      const D = idCtx.data[code];
+      const out = Array(8).fill(null);
+      if (!D) return out;
+      const hm = hmOf(now);
+      const fetchedToday = idCtx.at[code] && ymd(new Date(idCtx.at[code])) === ymd(now);
+      const doneHm = fetchedToday ? hmOf(new Date(idCtx.at[code] - 30000)) : "99:99";
+      for (const b of (D.m30.find((x) => x.date === ymd(now)) || {}).bars || []) {
+        const k = ID_END.indexOf(b.t);
+        if (k >= 0 && b.t <= hm && b.t <= doneHm && b.h > 0 && b.l > 0) out[k] = Math.log(b.h / b.l);
+      }
+      return out;
     }
     function nxBand(train, k, scale) {
       const v = train.map((r) => r[k]);
@@ -2816,16 +3559,19 @@
       const key = `${today}|${full.length}|${full[full.length - 1].date}`;
       if (idCtx.nx[code] && idCtx.nx[code].key === key) return idCtx.nx[code].m;
       const days = full.map((x) => x.bars.map((b, k) => (k === 0 ? b.c / b.o : b.c / x.bars[k - 1].c) - 1));
+      const hls = full.map((x) => x.bars.map((b) => (b.h > 0 && b.l > 0 ? Math.log(b.h / b.l) : 0)));
       let covHit = 0;
       let covN = 0;
+      let width = 0;
       const rec = Array.from({ length: 8 }, () => []);
       for (let j = NX_MIN; j < days.length; j++) {
         const train = days.slice(Math.max(0, j - 60), j);
-        const scale = nxScale(train, days.slice(j - 10, j));
+        const sc = nxScaleCtx(hls.slice(Math.max(0, j - 60), j));
         const prior = days.slice(0, j);
         for (let k = 0; k < 8; k++) {
           const a = days[j][k];
-          const b = nxBand(train, k, scale);
+          const b = nxBand(train, k, nxScaleAt(sc, k, hls[j]));
+          width += b.hi - b.lo;
           covN += 1;
           if (a >= b.lo && a <= b.hi) covHit += 1;
           const share = prior.filter((r) => r[k] > 0).length / prior.length;
@@ -2833,7 +3579,8 @@
         }
       }
       const train = days.slice(-60);
-      const scale = nxScale(train, days.slice(-10));
+      const sc = nxScaleCtx(hls.slice(-60));
+      const scale = nxScaleAt(sc, 0, null);
       const rate = (arr) => (arr.length ? arr.filter(Boolean).length / arr.length : null);
       const slots = rec.map((r, k) => {
         const h = Math.floor(r.length / 2);
@@ -2846,7 +3593,11 @@
         const ok = r.length >= 25 && acc > need && a1 >= 0.5 && a2 >= 0.5 && share !== 0.5;
         return { ...nxBand(train, k, scale), share, acc, a1, a2, n: r.length, need, dir: ok ? (share > 0.5 ? 1 : -1) : 0 };
       });
-      const m = { slots, cov: covHit / covN, covN, nDays: days.length, from: full[0].date, to: full[full.length - 1].date, scale };
+      const m = {
+        slots, cov: covHit / covN, covN, width: width / covN, nDays: days.length, from: full[0].date, to: full[full.length - 1].date, scale,
+        // 第 k 个半小时的区间：把今天已经走完的半小时算进波动缩放（todayHL 来自 nxTodayHL）
+        band: (k, todayHL) => ({ ...slots[k], ...nxBand(train, k, nxScaleAt(sc, k, todayHL)) }),
+      };
       idCtx.nx[code] = { key, m };
       return m;
     }
@@ -2893,13 +3644,14 @@
       const inSession = isWeekdayOf(now) && hm >= "09:30" && hm < "15:00";
       const opened = Number(q.open) > 0 || bars.length > 0;
       const cur = inSession ? idSlotAt(hm) : -1;
+      const todayHL = inSession || hm >= "15:00" ? nxTodayHL(code, now) : null;
       const parts = [];
       const block = (title, body) => parts.push(`<div class="d"${parts.length ? ' style="margin-top:8px"' : ""}>${title}</div>${body}`);
       if (inSession && !opened) {
         block("今天还没有成交", '<div class="muted">可能停牌，有成交后再预估。</div>');
       } else {
         if (cur >= 0) {
-          const s = m.slots[cur];
+          const s = m.band(cur, todayHL);
           const left = Math.max(0, ID_MIN[cur] - idTradingMin(now));
           let base = null;
           if (cur === 0) base = Number(q.open);
@@ -2922,7 +3674,8 @@
         else if (cur < 0) { nk = 4; title = `午休后第一个半小时 ${nxSlotLabel(4)}`; base = price; }
         else if (cur < 7) { nk = cur + 1; title = `下一个半小时 ${nxSlotLabel(nk)}${cur === 3 ? "（午休后）" : ""}`; base = price; }
         if (nk >= 0) {
-          const s = m.slots[nk];
+          // 下个交易日的第一个半小时和今天无关，不用今天的波动
+          const s = m.band(nk, nk === 0 ? null : todayHL);
           block(title, `<div>${nxRangeHtml(s, base, "按现价")}</div><div>${nxDirHtml(s)}</div>`);
         } else {
           parts.push('<div class="muted" style="margin-top:8px">这是今天最后一个半小时，下一个半小时是下个交易日的 9:30～10:00。</div>');
@@ -2938,16 +3691,16 @@
         if (a != null) done.push({ k, a });
       }
       if (done.length) {
-        const inside = done.filter((x) => x.a >= m.slots[x.k].lo && x.a <= m.slots[x.k].hi).length;
+        const inside = done.filter((x) => { const b = m.band(x.k, todayHL); return x.a >= b.lo && x.a <= b.hi; }).length;
         const called = done.filter((x) => m.slots[x.k].dir && x.a !== 0);
         const right = called.filter((x) => (x.a > 0) === (m.slots[x.k].dir > 0)).length;
         parts.push(`<div class="muted" style="margin-top:8px">今天已经走完 ${done.length} 个半小时：${inside} 个落在 80% 范围内；${called.length ? `给了方向的 ${called.length} 个里猜对 ${right} 个` : "都没有给方向"}。</div>`);
       }
       box.innerHTML = parts.join("");
       noteEl.textContent =
-        `怎么算的：幅度用最近 60 个交易日同一个半小时的真实涨跌，取 10%、50%、90% 分位，再按最近 10 天的波动大小缩放（最近 10 天的波动是这 60 天的 ${m.scale.toFixed(2)} 倍）。` +
+        `怎么算的：幅度用最近 60 个交易日同一个半小时的真实涨跌，取 10%、50%、90% 分位，再按波动大小缩放：波动用每根30分钟K的最高最低价差衡量，先看最近 10 天（是这 60 天的 ${m.scale.toFixed(2)} 倍），盘中再把今天已经走完的半小时算进去，今天走得越猛区间越宽。` +
         `方向只在逐日检验（每天只用它之前的数据去猜，平盘的不算）猜对的比例比 50% 高出足够多（次数越少要求越高，40 天约要 61%，90 天约要 57%）、前后两段都不低于 50% 时才给；8 个半小时分别检验，难免有个别是碰巧。` +
-        `逐日检验下来，80% 范围实际覆盖了 ${Math.round(m.cov * 100)}%（${m.covN} 个半小时）。这是统计范围，不保证某一个半小时一定落在里面。数据：新浪 30 分钟K，${m.nDays} 个完整交易日（${m.from}～${m.to}）。`;
+        `逐日检验下来，80% 范围实际覆盖了 ${Math.round(m.cov * 100)}%（${m.covN} 个半小时，平均宽 ${(m.width * 100).toFixed(2)}%）。这是统计范围，不保证某一个半小时一定落在里面。数据：新浪 30 分钟K，${m.nDays} 个完整交易日（${m.from}～${m.to}）。`;
     }
 
     /** 从实时点往后画：当前没走完的半小时，再加紧接着的下一档。幅度是相对该段起点的历史区间，换算成相对开盘的涨跌。 */
@@ -2967,10 +3720,11 @@
       const cur = idSlotAt(hm);
       const cum = (base, ret) => base * (1 + ret) / path.open - 1;
       const pts = [];
+      const todayHL = nxTodayHL(code, now);
       const pushSlot = (k, base) => {
         if (!(base > 0) || k < 0 || k > 7) return;
         if (ID_MIN[k] <= liveMin) return;
-        const s = m.slots[k];
+        const s = m.band(k, todayHL);
         pts.push({
           min: ID_MIN[k],
           lo: cum(base, s.lo),
@@ -3071,9 +3825,9 @@
     function renderEtfQuotes() {
       const grid = document.getElementById("etf-quote-grid");
       if (!grid) return;
-      grid.innerHTML = ETF_CODES.map((code) => {
+      grid.innerHTML = Object.keys(QUOTE_ETF_META).map((code) => {
         const q = quoteStocks[code] || {};
-        const meta = ETF_META[code];
+        const meta = QUOTE_ETF_META[code];
         const cls = pctClass(q.change_pct);
         const price = q.price != null ? Number(q.price).toFixed(3) : "—";
         const openTxt = q.open != null ? Number(q.open).toFixed(3) : "—";
@@ -3096,6 +3850,7 @@
         : `ETF行情 · ${sess}`;
       renderEtfKAdvice();
       renderEtfTip();
+      renderNextDay();
     }
 
     function renderEtfAll() {
@@ -3115,6 +3870,7 @@
         renderEtfAll();
         loadEtfKAdvice().catch(() => {});
         refreshTAll(true);
+        refreshNextDay(false).catch(() => {});
         refreshWeek(false).catch(() => {});
         idRefresh(idCtx.code, false).catch(() => {});
       }
@@ -3128,6 +3884,7 @@
     setInterval(() => {
       if (tradingNow()) refreshTAll(false);
       else Promise.all([refreshTAmp(), refreshSAmp()]).catch(() => {}).finally(() => { renderTBuyTip(); renderSSellTip(); });
+      refreshNextDay(false).catch(() => {});
       refreshWeek(false).catch(() => {});
       renderWeek();
       idRefresh(idCtx.code, false).catch(() => {});
@@ -3234,6 +3991,7 @@
       .then(() => loadQuotes())
       .then(() => {
         refreshTAll(true);
+        refreshNextDay(true).catch(() => {});
         refreshWeek(true).catch(() => {});
         idRefresh("510300", true).catch(() => {});
         startQuotePolling(15000);
