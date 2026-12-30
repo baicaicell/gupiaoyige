@@ -1,119 +1,128 @@
 {
-  "updated_at": "2026-12-29 15:01:05",
-  "fetched_at": "2026-12-29 15:01:05",
-  "quote_market_at": "2026-12-29 15:01:01",
-  "market_session": false,
-  "source": "eastmoney",
+  "updated_at": "2026-12-30 09:54:34",
+  "fetched_at": "2026-12-30 09:54:34",
+  "quote_market_at": "2026-12-30 09:54:32",
+  "market_session": true,
+  "source": "tencent",
   "note": "行情约有数秒延迟，仅供浏览，不构成投资建议。",
   "error": null,
   "stocks": {
+    "002912": {
+      "name": "中新赛克",
+      "price": 28.44,
+      "change_pct": 10.02,
+      "change_amt": 2.59,
+      "open": 28.44,
+      "prev_close": 25.85,
+      "open_pct": 10.02
+    },
+    "002439": {
+      "name": "启明星辰",
+      "price": 21.3,
+      "change_pct": 10.02,
+      "change_amt": 1.94,
+      "open": 20.09,
+      "prev_close": 19.36,
+      "open_pct": 3.77
+    },
     "002268": {
       "name": "电科网安",
-      "price": 31.55,
-      "change_pct": 6.23,
-      "change_amt": 1.85,
-      "open": 29.0,
-      "prev_close": 29.7,
-      "open_pct": -2.36
-    },
-    "002212": {
-      "name": "天融信",
-      "price": 10.25,
-      "change_pct": 9.98,
-      "change_amt": 0.93,
-      "open": 9.24,
-      "prev_close": 9.32,
-      "open_pct": -0.86
-    },
-    "002017": {
-      "name": "东信和平",
-      "price": 21.17,
-      "change_pct": 3.72,
-      "change_amt": 0.76,
-      "open": 19.8,
-      "prev_close": 20.41,
-      "open_pct": -2.99
-    },
-    "603232": {
-      "name": "格尔软件",
-      "price": 26.54,
-      "change_pct": 4.08,
-      "change_amt": 1.04,
-      "open": 24.0,
-      "prev_close": 25.5,
-      "open_pct": -5.88
+      "price": 31.5,
+      "change_pct": -0.16,
+      "change_amt": -0.05,
+      "open": 31.57,
+      "prev_close": 31.55,
+      "open_pct": 0.06
     },
     "002467": {
       "name": "二六三",
-      "price": 6.12,
-      "change_pct": -1.13,
-      "change_amt": -0.07,
-      "open": 5.78,
-      "prev_close": 6.19,
-      "open_pct": -6.62
+      "price": 5.93,
+      "change_pct": -3.1,
+      "change_amt": -0.19,
+      "open": 6.12,
+      "prev_close": 6.12,
+      "open_pct": 0.0
+    },
+    "002017": {
+      "name": "东信和平",
+      "price": 22.04,
+      "change_pct": 4.11,
+      "change_amt": 0.87,
+      "open": 20.5,
+      "prev_close": 21.17,
+      "open_pct": -3.16
+    },
+    "603232": {
+      "name": "格尔软件",
+      "price": 28.03,
+      "change_pct": 5.61,
+      "change_amt": 1.49,
+      "open": 26.18,
+      "prev_close": 26.54,
+      "open_pct": -1.36
+    },
+    "002212": {
+      "name": "天融信",
+      "price": 11.26,
+      "change_pct": 9.85,
+      "change_amt": 1.01,
+      "open": 11.02,
+      "prev_close": 10.25,
+      "open_pct": 7.51
     },
     "600410": {
       "name": "华胜天成",
-      "price": 17.0,
-      "change_pct": 3.03,
-      "change_amt": 0.5,
-      "open": 16.6,
-      "prev_close": 16.5,
-      "open_pct": 0.61
-    },
-    "600571": {
-      "name": "信雅达",
-      "price": 12.29,
-      "change_pct": 2.42,
-      "change_amt": 0.29,
-      "open": 11.3,
-      "prev_close": 12.0,
-      "open_pct": -5.83
+      "price": 16.29,
+      "change_pct": -4.18,
+      "change_amt": -0.71,
+      "open": 17.0,
+      "prev_close": 17.0,
+      "open_pct": 0.0
     },
     "510300": {
       "name": "沪深300ETF华泰柏瑞",
-      "price": 3.988,
-      "change_pct": 0.43,
-      "change_amt": 0.017,
-      "open": 3.977,
-      "prev_close": 3.971,
-      "open_pct": 0.15
+      "price": 4.006,
+      "change_pct": 0.45,
+      "change_amt": 0.018,
+      "open": 3.981,
+      "prev_close": 3.988,
+      "open_pct": -0.18
     },
     "513310": {
       "name": "中韩半导体ETF华泰柏瑞",
-      "price": 3.441,
-      "change_pct": 0.67,
-      "change_amt": 0.023,
-      "open": 3.46,
-      "prev_close": 3.418,
-      "open_pct": 1.23
+      "price": 3.414,
+      "change_pct": -0.78,
+      "change_amt": -0.027,
+      "open": 3.4,
+      "prev_close": 3.441,
+      "open_pct": -1.19
     },
     "513100": {
       "name": "纳指ETF国泰",
       "price": 2.225,
-      "change_pct": 0.77,
-      "change_amt": 0.017,
-      "open": 2.214,
-      "prev_close": 2.208,
-      "open_pct": 0.27
+      "change_pct": 0.0,
+      "change_amt": 0.0,
+      "open": 0.0,
+      "prev_close": 2.225,
+      "open_pct": null
     },
     "513500": {
       "name": "标普500ETF博时",
       "price": 2.6,
-      "change_pct": 0.85,
-      "change_amt": 0.022,
-      "open": 2.59,
-      "prev_close": 2.578,
-      "open_pct": 0.47
+      "change_pct": 0.0,
+      "change_amt": 0.0,
+      "open": 0.0,
+      "prev_close": 2.6,
+      "open_pct": null
     },
     "513050": {
       "name": "中概互联网ETF易方达",
-      "price": 0.868,
-      "change_pct": -0.23,
-      "change_amt": -0.002,
-      "open": 0.876,
-      "prev_close": 0.87,
-      "open_pct": 0.69
+      "price": 0.865,
+      "change_pct": -0.35,
+      "change_amt": -0.003,
+      "open": 0.86,
+      "prev_close": 0.868,
+      "open_pct": -0.92
     }
   }
 }

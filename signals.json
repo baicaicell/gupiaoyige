@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-29 22:17:42",
+  "updated_at": "2026-12-30 09:53:33",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
     "signal_count": 4,
     "t1_sample": 4,
     "t1_win_rate": 100.0,
-    "avg_max_up": 3.3,
-    "avg_max_down": -4.23,
+    "avg_max_up": 3.29,
+    "avg_max_down": -4.21,
     "live_count": 0
   },
   "signals": [
@@ -25,13 +25,13 @@
       "baseline_price": 25.6,
       "baseline_source": "5分钟 2026-12-28 13:05 开",
       "metrics": {
-        "max_up_pct": 2.66,
-        "max_down_pct": -2.3,
+        "max_up_pct": 2.62,
+        "max_down_pct": -2.23,
         "day_close_pct": -0.39,
         "live_pct": null,
         "t1_open_pct": -6.25,
         "t1_close_pct": 3.67,
-        "t3_close_pct": 3.67
+        "t3_close_pct": 9.77
       },
       "path_label": "震荡可T",
       "status": "已观察"
@@ -81,7 +81,7 @@
         "live_pct": null,
         "t1_open_pct": -0.86,
         "t1_close_pct": 9.98,
-        "t3_close_pct": 9.98
+        "t3_close_pct": 21.03
       },
       "path_label": "波动很小",
       "status": "已观察"
@@ -106,7 +106,7 @@
         "live_pct": null,
         "t1_open_pct": -5.47,
         "t1_close_pct": 4.53,
-        "t3_close_pct": 4.53
+        "t3_close_pct": 10.67
       },
       "path_label": "冲高回落",
       "status": "已观察"
