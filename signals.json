@@ -1,13 +1,13 @@
 {
-  "updated_at": "2026-12-31 14:40:55",
+  "updated_at": "2026-12-31 15:32:54",
   "note": "仅统计文案中明确买/加/切/新进/做T/锁仓；盘中基准=发帖+5分钟，盘后=下一开盘。跟单参考，不构成投资建议。",
   "follow_delay_minutes": 5,
   "summary": {
-    "signal_count": 4,
-    "t1_sample": 4,
+    "signal_count": 1,
+    "t1_sample": 1,
     "t1_win_rate": 100.0,
-    "avg_max_up": 3.3,
-    "avg_max_down": -4.23,
+    "avg_max_up": 2.66,
+    "avg_max_down": -2.3,
     "live_count": 0
   },
   "signals": [
@@ -34,81 +34,6 @@
         "t3_close_pct": 10.08
       },
       "path_label": "震荡可T",
-      "status": "已观察"
-    },
-    {
-      "code": "002268",
-      "name": "电科网安",
-      "action": "买入",
-      "evidence": "语境推断",
-      "post_id": "2439115339",
-      "post_date": "2026-12-27",
-      "post_time": "12:38",
-      "post_at": "2026-12-27 12:38",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-28 09:30",
-      "baseline_price": 28.6,
-      "baseline_source": "5分钟 2026-12-28 09:35 开",
-      "metrics": {
-        "max_up_pct": 4.83,
-        "max_down_pct": -3.85,
-        "day_close_pct": 3.85,
-        "live_pct": null,
-        "t1_open_pct": 1.4,
-        "t1_close_pct": 10.31,
-        "t3_close_pct": 15.77
-      },
-      "path_label": "震荡可T",
-      "status": "已观察"
-    },
-    {
-      "code": "002212",
-      "name": "天融信",
-      "action": "买入",
-      "evidence": "语境推断",
-      "post_id": "2439115339",
-      "post_date": "2026-12-27",
-      "post_time": "12:38",
-      "post_at": "2026-12-27 12:38",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-28 09:30",
-      "baseline_price": 9.32,
-      "baseline_source": "5分钟 2026-12-28 09:35 开",
-      "metrics": {
-        "max_up_pct": 0.0,
-        "max_down_pct": -3.65,
-        "day_close_pct": 0.0,
-        "live_pct": null,
-        "t1_open_pct": -0.86,
-        "t1_close_pct": 9.98,
-        "t3_close_pct": 23.07
-      },
-      "path_label": "波动很小",
-      "status": "已观察"
-    },
-    {
-      "code": "603232",
-      "name": "格尔软件",
-      "action": "买入",
-      "evidence": "语境推断",
-      "post_id": "2439115339",
-      "post_date": "2026-12-27",
-      "post_time": "12:38",
-      "post_at": "2026-12-27 12:38",
-      "baseline_rule": "盘后/休市，用下一开盘",
-      "baseline_at": "2026-12-28 09:30",
-      "baseline_price": 25.39,
-      "baseline_source": "5分钟 2026-12-28 09:35 开",
-      "metrics": {
-        "max_up_pct": 5.71,
-        "max_down_pct": -7.13,
-        "day_close_pct": 0.43,
-        "live_pct": null,
-        "t1_open_pct": -5.47,
-        "t1_close_pct": 4.53,
-        "t3_close_pct": 10.99
-      },
-      "path_label": "冲高回落",
       "status": "已观察"
     }
   ]
